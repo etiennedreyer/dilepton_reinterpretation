@@ -58,10 +58,6 @@ int main( int argc, char* argv[] )
         else                                           options += string(argv[i]) + " ";
     }
 
-/*
-    bool is_gTl_gTq_plane = xVar=="gTq" && yVar=="gTl" || xVar=="gTl" && yVar=="gTq";
-    bool is_gf_gPhi_plane = xVar=="gPhi";
-*/
     bool doContour = limit > 0.;
 
     gStyle->SetPalette(kRainBow);
@@ -71,38 +67,9 @@ int main( int argc, char* argv[] )
     if(!tFile) return 0;
     if(!tFile->Get(name)) return 0;
     TNtupleD* tuple = (TNtupleD*)tFile->Get(name)->Clone();
-/*
-    TString massCond  = "(poleMass==" + TString::Format("%0.2f",mass) + ")";
-    //TString widthCond = "(100*width/poleMass==" + TString::Format("%0.2f",width) + ")";
-    if(cond=="") cond = is_gTl_gTq_plane ? massCond + " && gPhi<0.0001 && gPhi>-0.0001": is_gf_gPhi_plane ?  massCond + " && TMath::Abs(gTq-gTl)<0.000001"  : "";
-
-    double xMin = is_gTl_gTq_plane ? -0.005 : is_gf_gPhi_plane ? -0.015 : 0.;
-    double xMax = is_gTl_gTq_plane ?  1.005 : is_gf_gPhi_plane ?  3.015 : 10.;
-    double yMin = -0.005;
-    double yMax =  1.005;
-
-           zMin = zMin > 0 ? zMin : limit<0 ? 1e-4 : limit*(1. - TMath::Exp(-0.1*(mass/1000.)));
-           zMax = zMax > 0 ? zMax : limit<0 ? 1e6  : limit*(1. + TMath::Exp(-0.1*(mass/1000.)));
-
-    //Draw ntuple
-    int n = tuple->Draw(xVar+":"+yVar+":"+zVar, cond, "goff");
-
-    if(n==0) cout << "empty!" << endl;
-
-    TCanvas* canvas_temp = new TCanvas("can_temp","can_temp",800,600);
-    canvas_temp->SetRightMargin(0.2);
-
-    TH2D* hist2 = new TH2D("hist2","hist2",101,xMin,xMax,101,yMin,yMax);
-
-    hist2->GetXaxis()->SetTitle(xVar == "gTl" ? "lepton coupling g_{l}" : xVar == "gTq" ? "quark coupling g_{q}" : xVar == "gPhi" ? "Higgs and vector boson coupling g_{H}" : xVar);
-    hist2->GetYaxis()->SetTitle(yVar == "gTq" ? "quark coupling g_{q}"  : is_gf_gPhi_plane ? "Fermion coupling g_{f}" : yVar == "gTl" ? "lepton coupling g_{l}" : yVar);
-    hist2->GetZaxis()->SetTitle(zVar.Contains("n_") ? "#sigma BR [fb]" : zVar.Contains("width") ? "#Gamma/M_{Z'} [%]" : zVar);
-
-    hist2->FillN(n,tuple->GetV1(),tuple->GetV2(),tuple->GetV3());
-
-    PatchUp(hist2);
-*/
     TH2D* hist2 = DrawTuple(tuple, xVar, yVar, zVar, mass, cond);
+
+    TH2D* xsecLimitsPlane = options.Contains("doWidthMatching") && zVar.Contains("n_") ? GetLimitsPlane(DrawTuple(tuple, xVar, yVar, "100*width/poleMass", mass, cond), mass) : new TH2D();
 
     zMin = zMin > 0 ? zMin : limit<0 ? 1e-4 : limit*(1. - TMath::Exp(-0.1*(mass/1000.)));
     zMax = zMax > 0 ? zMax : limit<0 ? 1e6  : limit*(1. + TMath::Exp(-0.1*(mass/1000.)));
@@ -221,7 +188,7 @@ int main( int argc, char* argv[] )
 
     canvas->Update();
 
-    TH2D* xsecLimitsPlane = options.Contains("doWidthMatching") && zVar.Contains("poleMass") ? GetLimitsPlane(hist2, mass) : new TH2D(); 
+    //TH2D* xsecLimitsPlane = options.Contains("doWidthMatching") && zVar.Contains("poleMass") ? GetLimitsPlane(hist2, mass) : new TH2D(); 
 
     TFile outFile(path,"recreate");
     mg->Write();
@@ -233,6 +200,36 @@ int main( int argc, char* argv[] )
     canvas->Print(path.ReplaceAll(".root",".pdf"),"pdf");
 
     return 0;
+}
+
+TH2D* DrawTuple(TNtupleD* tuple, TString xVar, TString yVar, TString zVar, double mass, TString cond)
+{
+    bool is_gTl_gTq_plane = xVar=="gTq" && yVar=="gTl" || xVar=="gTl" && yVar=="gTq";
+    bool is_gf_gPhi_plane = xVar=="gPhi";
+
+    TString massCond  = "(poleMass==" + TString::Format("%0.2f",mass) + ")";
+    if(cond=="") cond = is_gTl_gTq_plane ? massCond + " && gPhi<0.0001 && gPhi>-0.0001": is_gf_gPhi_plane ?  massCond + " && TMath::Abs(gTq-gTl)<0.000001"  : "";
+
+    double xMin = is_gTl_gTq_plane ? -0.005 : is_gf_gPhi_plane ? -0.015 : 0.;
+    double xMax = is_gTl_gTq_plane ?  1.005 : is_gf_gPhi_plane ?  3.015 : 10.;
+    double yMin = -0.005;
+    double yMax =  1.005;
+
+    //Draw ntuple
+    int n = tuple->Draw(xVar+":"+yVar+":"+zVar, cond, "goff");
+    if(n==0) cout << "empty!" << endl;
+
+    TH2D* hist2 = new TH2D("hist2","hist2",101,xMin,xMax,101,yMin,yMax);
+
+    hist2->GetXaxis()->SetTitle(xVar == "gTl" ? "lepton coupling g_{l}" : xVar == "gTq" ? "quark coupling g_{q}" : xVar == "gPhi" ? "Higgs and vector boson coupling g_{H}" : xVar);
+    hist2->GetYaxis()->SetTitle(yVar == "gTq" ? "quark coupling g_{q}"  : is_gf_gPhi_plane ? "Fermion coupling g_{f}" : yVar == "gTl" ? "lepton coupling g_{l}" : yVar);
+    hist2->GetZaxis()->SetTitle(zVar.Contains("n_") ? "#sigma BR [fb]" : zVar.Contains("width") ? "#Gamma/M_{Z'} [%]" : zVar);
+
+    hist2->FillN(n,tuple->GetV1(),tuple->GetV2(),tuple->GetV3());
+
+    PatchUp(hist2);
+
+    return hist2;
 }
 
 void AddColorPalette(TCanvas* can, TString title, double min, double max)
@@ -353,34 +350,4 @@ TH2D* GetLimitsPlane(TH2D* widthPlane, double mass)
     hist->SetMaximum(max);
 
     return hist;
-}
-
-TH2D* DrawTuple(TNtupleD* tuple, TString xVar, TString yVar, TString zVar, double mass, TString cond)
-{
-    bool is_gTl_gTq_plane = xVar=="gTq" && yVar=="gTl" || xVar=="gTl" && yVar=="gTq";
-    bool is_gf_gPhi_plane = xVar=="gPhi";
-
-    TString massCond  = "(poleMass==" + TString::Format("%0.2f",mass) + ")";
-    if(cond=="") cond = is_gTl_gTq_plane ? massCond + " && gPhi<0.0001 && gPhi>-0.0001": is_gf_gPhi_plane ?  massCond + " && TMath::Abs(gTq-gTl)<0.000001"  : "";
-
-    double xMin = is_gTl_gTq_plane ? -0.005 : is_gf_gPhi_plane ? -0.015 : 0.;
-    double xMax = is_gTl_gTq_plane ?  1.005 : is_gf_gPhi_plane ?  3.015 : 10.;
-    double yMin = -0.005;
-    double yMax =  1.005;
-
-    //Draw ntuple
-    int n = tuple->Draw(xVar+":"+yVar+":"+zVar, cond, "goff");
-    if(n==0) cout << "empty!" << endl;
-
-    TH2D* hist2 = new TH2D("hist2","hist2",101,xMin,xMax,101,yMin,yMax);
-
-    hist2->GetXaxis()->SetTitle(xVar == "gTl" ? "lepton coupling g_{l}" : xVar == "gTq" ? "quark coupling g_{q}" : xVar == "gPhi" ? "Higgs and vector boson coupling g_{H}" : xVar);
-    hist2->GetYaxis()->SetTitle(yVar == "gTq" ? "quark coupling g_{q}"  : is_gf_gPhi_plane ? "Fermion coupling g_{f}" : yVar == "gTl" ? "lepton coupling g_{l}" : yVar);
-    hist2->GetZaxis()->SetTitle(zVar.Contains("n_") ? "#sigma BR [fb]" : zVar.Contains("width") ? "#Gamma/M_{Z'} [%]" : zVar);
-
-    hist2->FillN(n,tuple->GetV1(),tuple->GetV2(),tuple->GetV3());
-
-    PatchUp(hist2);
-
-    return hist2;
 }
