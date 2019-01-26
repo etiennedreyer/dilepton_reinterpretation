@@ -10,6 +10,7 @@ include(${ROOT_USE_FILE})
 
 include_directories( ${ROOT_INCLUDE_DIRS} )
 
-link_libraries( ${ROOT_LIBRARIES} ${ROOT_ROOFIT_LIBRARY} ${ROOT_ROOSTATS_LIBRARY} )
+link_libraries( ${ROOT_LIBRARIES} )
 
 add_executable( MakeHVTPlane MakeHVTPlane.cxx )
+add_executable( LimitInterpolator LimitInterpolator.cxx )

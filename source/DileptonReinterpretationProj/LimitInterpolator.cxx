@@ -1,6 +1,33 @@
+#include <iostream>
+#include <vector>
+
+#include "TFile.h"
+#include "TH2.h"
+#include "TObjArray.h"
+#include "TMath.h"
+#include "TTree.h"
+#include "TObject.h"
+#include "TNtupleD.h"
+#include "TCanvas.h"
+#include "TGraph.h"
+#include "TGraph2D.h"
+#include "TGraphAsymmErrors.h"
+#include "TMultiGraph.h"
+#include <TStyle.h>
+#include "TROOT.h"
+
+using namespace std;
+
+void Initialize();
 void AddGraphToMap(TGraph* gr, TGraph2D* mp, double yVal);
 
-void LimitInterpolator()
+int main( int argc, char* argv[] )
+{
+    Initialize();
+    return 0;
+}
+
+void Initialize()
 {
     vector<TString> paths = {"data/limitCurves_ee_inclSyst.root","data/limitCurves_mm_inclSyst.root","data/limitCurves_ll_inclSyst.root"};
     vector<TString> limits = {"obs","exp"};

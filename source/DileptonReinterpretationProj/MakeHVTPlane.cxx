@@ -10,6 +10,8 @@
 #include "TNtupleD.h"
 #include "TCanvas.h"
 #include "TGraph.h"
+#include "TGraph2D.h"
+#include "TGraphAsymmErrors.h"
 #include "TMultiGraph.h"
 #include <TStyle.h>
 #include "TROOT.h"
