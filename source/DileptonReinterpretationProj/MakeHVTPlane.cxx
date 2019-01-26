@@ -21,6 +21,7 @@ using namespace std;
 void AddColorPalette(TCanvas* can, TString title, double min, double max);
 void PatchUp(TH2D* hist);
 TGraph* InvertMe(TGraph* graph, bool invertx, bool inverty);
+TH2D* GetLimitsPlane(TH2D* widthPlane, double mass);
 
 int main( int argc, char* argv[] )
 {
@@ -32,23 +33,28 @@ int main( int argc, char* argv[] )
     TString zVar      = "n_acc*1000*1000";
     TString cond      = "";
     double mass       = 4000.;
+    double width      =  3.;
     double limit      = -1.;
     double zMin       = -1.;
     double zMax       = -1.;
 
+    TString options   = "";
+
     for(int i=0; i<argc; i++) 
     {
              if(string(argv[i])=="-file"    && i+1<argc)  file  = string(argv[i+1]);
-             if(string(argv[i])=="-name"    && i+1<argc)  name  = string(argv[i+1]);
-             if(string(argv[i])=="-path"    && i+1<argc)  path  = string(argv[i+1]);
+        else if(string(argv[i])=="-name"    && i+1<argc)  name  = string(argv[i+1]);
+        else if(string(argv[i])=="-path"    && i+1<argc)  path  = string(argv[i+1]);
         else if(string(argv[i])=="-xVar"    && i+1<argc)  xVar  = string(argv[i+1]);
         else if(string(argv[i])=="-yVar"    && i+1<argc)  yVar  = string(argv[i+1]);
         else if(string(argv[i])=="-zVar"    && i+1<argc)  zVar  = string(argv[i+1]);
         else if(string(argv[i])=="-cond"    && i+1<argc)  cond  = string(argv[i+1]);
         else if(string(argv[i])=="-mass"    && i+1<argc)  mass  = atof(string(argv[i+1]).c_str());
+        else if(string(argv[i])=="-width"   && i+1<argc)  width = atof(string(argv[i+1]).c_str());
         else if(string(argv[i])=="-limit"   && i+1<argc)  limit = atof(string(argv[i+1]).c_str());
         else if(string(argv[i])=="-zMin"    && i+1<argc)  zMin  = atof(string(argv[i+1]).c_str());
         else if(string(argv[i])=="-zMax"    && i+1<argc)  zMax  = atof(string(argv[i+1]).c_str());
+        else                                           options += string(argv[i]) + " ";
     }
 
 
@@ -64,7 +70,9 @@ int main( int argc, char* argv[] )
     if(!tFile->Get(name)) return 0;
     TNtupleD* tuple = (TNtupleD*)tFile->Get(name)->Clone();
 
-    if(cond=="") cond = is_gTl_gTq_plane ? "gPhi<0.0001 && gPhi>-0.0001 && poleMass==" + TString::Format("%0.2f",mass) : is_gf_gPhi_plane ?  "TMath::Abs(gTq-gTl)<0.000001 && poleMass==" + TString::Format("%0.2f",mass) : "";
+    TString massCond  = "(poleMass==" + TString::Format("%0.2f",mass) + ")";
+    //TString widthCond = "(100*width/poleMass==" + TString::Format("%0.2f",width) + ")";
+    if(cond=="") cond = is_gTl_gTq_plane ? massCond + " && gPhi<0.0001 && gPhi>-0.0001": is_gf_gPhi_plane ?  massCond + " && TMath::Abs(gTq-gTl)<0.000001"  : "";
 
     double xMin = is_gTl_gTq_plane ? -0.005 : is_gf_gPhi_plane ? -0.015 : 0.;
     double xMax = is_gTl_gTq_plane ?  1.005 : is_gf_gPhi_plane ?  3.015 : 10.;
@@ -78,21 +86,21 @@ int main( int argc, char* argv[] )
 
     if(n==0) cout << "empty!" << endl;
 
-    TCanvas* canvas_temp = new TCanvas("can_temp","can_temp",1000,600);
+    TCanvas* canvas_temp = new TCanvas("can_temp","can_temp",800,600);
     canvas_temp->SetRightMargin(0.2);
 
     TH2D* hist2 = new TH2D("hist2","hist2",101,xMin,xMax,101,yMin,yMax);
-
-    hist2->FillN(n,tuple->GetV1(),tuple->GetV2(),tuple->GetV3());
 
     hist2->GetXaxis()->SetTitle(xVar == "gTl" ? "lepton coupling g_{l}" : xVar == "gTq" ? "quark coupling g_{q}" : xVar == "gPhi" ? "Higgs and vector boson coupling g_{H}" : xVar);
     hist2->GetYaxis()->SetTitle(yVar == "gTq" ? "quark coupling g_{q}"  : is_gf_gPhi_plane ? "Fermion coupling g_{f}" : yVar == "gTl" ? "lepton coupling g_{l}" : yVar);
     hist2->GetZaxis()->SetTitle(zVar.Contains("n_") ? "#sigma BR [fb]" : zVar.Contains("width") ? "#Gamma/M_{Z'} [%]" : zVar);
 
-    hist2->SetMinimum(zMin);
-    hist2->SetMaximum(zMax);
+    hist2->FillN(n,tuple->GetV1(),tuple->GetV2(),tuple->GetV3());
 
     PatchUp(hist2);
+
+    hist2->SetMinimum(zMin);
+    hist2->SetMaximum(zMax);
 
     int contN = 100;
 
@@ -131,7 +139,7 @@ int main( int argc, char* argv[] )
         //cout << "contour " << i << " has " << contLevel->GetSize() << " graphs" << endl;
     }
 
-    TCanvas* canvas = new TCanvas("can","can",1000,600);
+    TCanvas* canvas = new TCanvas("can","can",800,600);
     canvas->cd();
     TMultiGraph* mg = new TMultiGraph("mg","mg");
 
@@ -202,10 +210,13 @@ int main( int argc, char* argv[] )
 
     canvas->Update();
 
+    TH2D* xsecLimitsPlane = options.Contains("doWidthMatching") && zVar.Contains("poleMass") ? GetLimitsPlane(hist2, mass) : new TH2D(); 
+
     TFile outFile(path,"recreate");
     mg->Write();
     hist2->Write();
     canvas->Write();
+    xsecLimitsPlane->Write();
     outFile.Close();
 
     canvas->Print(path.ReplaceAll(".root",".pdf"),"pdf");
@@ -289,4 +300,46 @@ TGraph* InvertMe(TGraph* graph, bool invertx, bool inverty)
         else if(inverty)       inverted->SetPoint(i,inverted->GetX()[i],-1.*inverted->GetY()[i]);
     }
     return inverted;
+}
+
+TH2D* GetLimitsPlane(TH2D* widthPlane, double mass)
+{
+    TString channel = "ll";
+    TString type = "obs";
+
+    TH2D* hist = (TH2D*)widthPlane->Clone("limitsPlane");
+    hist->SetName("limitsPlane");
+    hist->SetTitle("limitsPlane");
+    hist->GetZaxis()->SetTitle("#sigma BR [fb] ("+type+")");
+
+    double min = 999.;
+    double max = -1.;
+
+    //Fetch the TGraph2D storing limit information
+    TString mapName = "limitMap_" + channel + "_inclSyst_" + type;
+    TFile* mapFile = new TFile("data/LimitInterpolator.root","read");
+    TGraph2D* map = (TGraph2D*)mapFile->Get(mapName);//->Clone();
+
+    for(int yIndex=1; yIndex<=hist->GetNbinsY(); yIndex++)
+    {
+        for(int xIndex=1; xIndex<=hist->GetNbinsX(); xIndex++)
+        {
+            int thisBin = hist->GetBin(xIndex,yIndex);
+
+            double width = widthPlane->GetBinContent(thisBin);
+            double limit = map->Interpolate(mass,width);
+            //cout << "The " << type << " limit in the " << channel << " channel " << mass << "GeV and " << width << "\% width is " << limit << "fb" << endl;
+            if(limit<min) min = limit;
+            if(limit>max) max = limit;
+
+            hist->SetBinContent(thisBin,limit);
+        }
+    }
+
+    mapFile->Close();
+
+    hist->SetMinimum(min);
+    hist->SetMaximum(max);
+
+    return hist;
 }
