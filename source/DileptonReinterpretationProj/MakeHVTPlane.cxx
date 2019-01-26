@@ -31,7 +31,9 @@ int main( int argc, char* argv[] )
     TString zVar      = "n_acc*1000*1000";
     TString cond      = "";
     double mass       = 4000.;
-    double limit      = -9.;
+    double limit      = -1.;
+    double zMin       = -1.;
+    double zMax       = -1.;
 
     for(int i=0; i<argc; i++) 
     {
@@ -44,6 +46,8 @@ int main( int argc, char* argv[] )
         else if(string(argv[i])=="-cond"    && i+1<argc)  cond  = string(argv[i+1]);
         else if(string(argv[i])=="-mass"    && i+1<argc)  mass  = atof(string(argv[i+1]).c_str());
         else if(string(argv[i])=="-limit"   && i+1<argc)  limit = atof(string(argv[i+1]).c_str());
+        else if(string(argv[i])=="-zMin"    && i+1<argc)  zMin  = atof(string(argv[i+1]).c_str());
+        else if(string(argv[i])=="-zMax"    && i+1<argc)  zMax  = atof(string(argv[i+1]).c_str());
     }
 
 
@@ -65,8 +69,8 @@ int main( int argc, char* argv[] )
     double xMax = is_gTl_gTq_plane ?  1.005 : is_gf_gPhi_plane ?  3.015 : 10.;
     double yMin = -0.005;
     double yMax =  1.005;
-    double zMin = limit<0 ? 1e-4 : limit*(1. - TMath::Exp(-0.1*(mass/1000.)));
-    double zMax = limit<0 ? 1e6  : limit*(1. + TMath::Exp(-0.1*(mass/1000.)));
+           zMin = zMin > 0 ? zMin : limit<0 ? 1e-4 : limit*(1. - TMath::Exp(-0.1*(mass/1000.)));
+           zMax = zMax > 0 ? zMax : limit<0 ? 1e6  : limit*(1. + TMath::Exp(-0.1*(mass/1000.)));
 
     //Draw ntuple
     int n = tuple->Draw(xVar+":"+yVar+":"+zVar, cond, "goff");
@@ -136,7 +140,7 @@ int main( int argc, char* argv[] )
         hist2->SetContour(20);
         hist2->GetZaxis()->SetTitleOffset(1.2);
         hist2->Draw("COLZ");
-        gPad->SetLogz();
+        gPad->SetLogz(zVar.Contains("n_"));
     }
     else if(doContour)
     {
