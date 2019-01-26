@@ -29,7 +29,7 @@ int main( int argc, char* argv[] )
     TString name      = "resultsTuple";
     TString path      = "output/HVTPlane.root";
     double mass       = 4000.;
-    double width      = 0.;
+    double width      = 3.0;
 
     for(int i=0; i<argc; i++)
     {
@@ -104,6 +104,19 @@ void GetLimit(double mass, double width, TString channel, TString type)
     TString mapName = "limitMap_" + channel + "_inclSyst_" + type;
     TFile* mapFile = new TFile("data/LimitInterpolator.root","read");
     TGraph2D* map = (TGraph2D*)mapFile->Get(mapName)->Clone();
+    if(!map)
+    {
+        cout << "ERROR: Could not find the map " << mapName << " in data/LimitInterpolator.root !" << endl;
+        return;
+    }
+
+    TFile* outFile = new TFile("test.root","recreate");
+    map->Write();
+    TCanvas* testCan = new TCanvas("test","test",800,600);
+    map->Draw("COLZ");
+    testCan->Write();
+    outFile->Close();
+
     double limit = map->Interpolate(mass,width);
     cout << "The " << type << " limit in the " << channel << " channel at mass " << mass << " and width " << width << " is " << limit << endl;
 }
