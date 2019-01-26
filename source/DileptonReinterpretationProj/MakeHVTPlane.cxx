@@ -58,6 +58,7 @@ int main( int argc, char* argv[] )
         else                                           options += string(argv[i]) + " ";
     }
 
+    if(options.Contains("doWidthMatching")) limit = 1.;
     bool doContour = limit > 0.;
 
     gStyle->SetPalette(kRainBow);
@@ -69,7 +70,12 @@ int main( int argc, char* argv[] )
     TNtupleD* tuple = (TNtupleD*)tFile->Get(name)->Clone();
     TH2D* hist2 = DrawTuple(tuple, xVar, yVar, zVar, mass, cond);
 
-    TH2D* xsecLimitsPlane = options.Contains("doWidthMatching") && zVar.Contains("n_") ? GetLimitsPlane(DrawTuple(tuple, xVar, yVar, "100*width/poleMass", mass, cond), mass) : new TH2D();
+    TH2D* xsecLimitsPlane = 0;
+    if(options.Contains("doWidthMatching") && zVar.Contains("n_"))
+    {
+        xsecLimitsPlane = GetLimitsPlane(DrawTuple(tuple, xVar, yVar, "100*width/poleMass", mass, cond), mass);
+        hist2->Divide(xsecLimitsPlane);
+    }
 
     zMin = zMin > 0 ? zMin : limit<0 ? 1e-4 : limit*(1. - TMath::Exp(-0.1*(mass/1000.)));
     zMax = zMax > 0 ? zMax : limit<0 ? 1e6  : limit*(1. + TMath::Exp(-0.1*(mass/1000.)));
@@ -127,7 +133,7 @@ int main( int argc, char* argv[] )
         hist2->SetContour(20);
         hist2->GetZaxis()->SetTitleOffset(1.2);
         hist2->Draw("COLZ");
-        gPad->SetLogz(zVar.Contains("n_"));
+        gPad->SetLogz(zVar.Contains("n_") && !options.Contains("doWidthMatching"));
     }
     else if(doContour)
     {
@@ -188,13 +194,11 @@ int main( int argc, char* argv[] )
 
     canvas->Update();
 
-    //TH2D* xsecLimitsPlane = options.Contains("doWidthMatching") && zVar.Contains("poleMass") ? GetLimitsPlane(hist2, mass) : new TH2D(); 
-
     TFile outFile(path,"recreate");
     mg->Write();
     hist2->Write();
     canvas->Write();
-    xsecLimitsPlane->Write();
+    if(xsecLimitsPlane) xsecLimitsPlane->Write();
     outFile.Close();
 
     canvas->Print(path.ReplaceAll(".root",".pdf"),"pdf");
