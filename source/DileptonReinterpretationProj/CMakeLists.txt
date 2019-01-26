@@ -12,5 +12,6 @@ include_directories( ${ROOT_INCLUDE_DIRS} )
 
 link_libraries( ${ROOT_LIBRARIES} )
 
-add_executable( MakeHVTPlane MakeHVTPlane.cxx )
 add_executable( LimitInterpolator LimitInterpolator.cxx )
+add_executable( MakeHVTPlane MakeHVTPlane.cxx )
+add_executable( MakeHVTRatio MakeHVTRatio.cxx )
