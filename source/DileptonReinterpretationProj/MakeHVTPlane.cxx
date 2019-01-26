@@ -18,6 +18,7 @@
 
 using namespace std;
 
+TH2D* DrawTuple(TNtupleD* tuple, TString xVar, TString yVar, TString zVar, double mass, TString cond="");
 void AddColorPalette(TCanvas* can, TString title, double min, double max);
 void PatchUp(TH2D* hist);
 TGraph* InvertMe(TGraph* graph, bool invertx, bool inverty);
@@ -57,9 +58,10 @@ int main( int argc, char* argv[] )
         else                                           options += string(argv[i]) + " ";
     }
 
-
+/*
     bool is_gTl_gTq_plane = xVar=="gTq" && yVar=="gTl" || xVar=="gTl" && yVar=="gTq";
     bool is_gf_gPhi_plane = xVar=="gPhi";
+*/
     bool doContour = limit > 0.;
 
     gStyle->SetPalette(kRainBow);
@@ -69,7 +71,7 @@ int main( int argc, char* argv[] )
     if(!tFile) return 0;
     if(!tFile->Get(name)) return 0;
     TNtupleD* tuple = (TNtupleD*)tFile->Get(name)->Clone();
-
+/*
     TString massCond  = "(poleMass==" + TString::Format("%0.2f",mass) + ")";
     //TString widthCond = "(100*width/poleMass==" + TString::Format("%0.2f",width) + ")";
     if(cond=="") cond = is_gTl_gTq_plane ? massCond + " && gPhi<0.0001 && gPhi>-0.0001": is_gf_gPhi_plane ?  massCond + " && TMath::Abs(gTq-gTl)<0.000001"  : "";
@@ -78,6 +80,7 @@ int main( int argc, char* argv[] )
     double xMax = is_gTl_gTq_plane ?  1.005 : is_gf_gPhi_plane ?  3.015 : 10.;
     double yMin = -0.005;
     double yMax =  1.005;
+
            zMin = zMin > 0 ? zMin : limit<0 ? 1e-4 : limit*(1. - TMath::Exp(-0.1*(mass/1000.)));
            zMax = zMax > 0 ? zMax : limit<0 ? 1e6  : limit*(1. + TMath::Exp(-0.1*(mass/1000.)));
 
@@ -98,6 +101,11 @@ int main( int argc, char* argv[] )
     hist2->FillN(n,tuple->GetV1(),tuple->GetV2(),tuple->GetV3());
 
     PatchUp(hist2);
+*/
+    TH2D* hist2 = DrawTuple(tuple, xVar, yVar, zVar, mass, cond);
+
+    zMin = zMin > 0 ? zMin : limit<0 ? 1e-4 : limit*(1. - TMath::Exp(-0.1*(mass/1000.)));
+    zMax = zMax > 0 ? zMax : limit<0 ? 1e6  : limit*(1. + TMath::Exp(-0.1*(mass/1000.)));
 
     hist2->SetMinimum(zMin);
     hist2->SetMaximum(zMax);
@@ -115,6 +123,9 @@ int main( int argc, char* argv[] )
 
     //hist2->SetContour(contN,contList);
     */
+
+    TCanvas* canvas_temp = new TCanvas("can_temp","can_temp",800,600);
+    canvas_temp->SetRightMargin(0.2);
 
     hist2->SetContour(contN);
     hist2->Draw("CONT Z LIST");
@@ -184,8 +195,8 @@ int main( int argc, char* argv[] )
                 //gc->SetFillStyle(0);
                 gc->SetName("cont_"+TString::Itoa(i,10)+"_"+TString::Itoa(j,10));
                 gc->SetTitle("cont_"+TString::Itoa(i,10)+"_"+TString::Itoa(j,10));
-                gc->GetXaxis()->SetLimits(xMin,xMax);
-                gc->GetYaxis()->SetRangeUser(yMin,yMax);
+                gc->GetXaxis()->SetLimits(hist2->GetXaxis()->GetXmin(),hist2->GetXaxis()->GetXmax());
+                gc->GetYaxis()->SetRangeUser(hist2->GetYaxis()->GetXmin(),hist2->GetYaxis()->GetXmax());
                 if(i==winner) closest.push_back(gc);
                 if(i==0 && j==0) gc->Draw("AL");
                 else gc->Draw("same");
@@ -342,4 +353,34 @@ TH2D* GetLimitsPlane(TH2D* widthPlane, double mass)
     hist->SetMaximum(max);
 
     return hist;
+}
+
+TH2D* DrawTuple(TNtupleD* tuple, TString xVar, TString yVar, TString zVar, double mass, TString cond)
+{
+    bool is_gTl_gTq_plane = xVar=="gTq" && yVar=="gTl" || xVar=="gTl" && yVar=="gTq";
+    bool is_gf_gPhi_plane = xVar=="gPhi";
+
+    TString massCond  = "(poleMass==" + TString::Format("%0.2f",mass) + ")";
+    if(cond=="") cond = is_gTl_gTq_plane ? massCond + " && gPhi<0.0001 && gPhi>-0.0001": is_gf_gPhi_plane ?  massCond + " && TMath::Abs(gTq-gTl)<0.000001"  : "";
+
+    double xMin = is_gTl_gTq_plane ? -0.005 : is_gf_gPhi_plane ? -0.015 : 0.;
+    double xMax = is_gTl_gTq_plane ?  1.005 : is_gf_gPhi_plane ?  3.015 : 10.;
+    double yMin = -0.005;
+    double yMax =  1.005;
+
+    //Draw ntuple
+    int n = tuple->Draw(xVar+":"+yVar+":"+zVar, cond, "goff");
+    if(n==0) cout << "empty!" << endl;
+
+    TH2D* hist2 = new TH2D("hist2","hist2",101,xMin,xMax,101,yMin,yMax);
+
+    hist2->GetXaxis()->SetTitle(xVar == "gTl" ? "lepton coupling g_{l}" : xVar == "gTq" ? "quark coupling g_{q}" : xVar == "gPhi" ? "Higgs and vector boson coupling g_{H}" : xVar);
+    hist2->GetYaxis()->SetTitle(yVar == "gTq" ? "quark coupling g_{q}"  : is_gf_gPhi_plane ? "Fermion coupling g_{f}" : yVar == "gTl" ? "lepton coupling g_{l}" : yVar);
+    hist2->GetZaxis()->SetTitle(zVar.Contains("n_") ? "#sigma BR [fb]" : zVar.Contains("width") ? "#Gamma/M_{Z'} [%]" : zVar);
+
+    hist2->FillN(n,tuple->GetV1(),tuple->GetV2(),tuple->GetV3());
+
+    PatchUp(hist2);
+
+    return hist2;
 }
