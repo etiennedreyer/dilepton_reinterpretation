@@ -22,7 +22,7 @@ TH2D* DrawTuple(TNtupleD* tuple, TString xVar, TString yVar, TString zVar, doubl
 void AddColorPalette(TCanvas* can, TString title, double min, double max);
 void PatchUp(TH2D* hist);
 TGraph* InvertMe(TGraph* graph, bool invertx, bool inverty);
-TH2D* GetLimitsPlane(TH2D* widthPlane, double mass);
+TH2D* GetLimitsPlane(TH2D* widthPlane, double mass, TString channel, TString type);
 
 int main( int argc, char* argv[] )
 {
@@ -33,6 +33,8 @@ int main( int argc, char* argv[] )
     TString yVar      = "gTl";
     TString zVar      = "n_acc*1000*1000";
     TString cond      = "";
+    TString channel   = "ll";
+    TString type      = "obs";
     double mass       = 4000.;
     double width      =  3.;
     double limit      = -1.;
@@ -43,19 +45,21 @@ int main( int argc, char* argv[] )
 
     for(int i=0; i<argc; i++) 
     {
-             if(string(argv[i])=="-file"    && i+1<argc)  file  = string(argv[i+1]);
-        else if(string(argv[i])=="-name"    && i+1<argc)  name  = string(argv[i+1]);
-        else if(string(argv[i])=="-path"    && i+1<argc)  path  = string(argv[i+1]);
-        else if(string(argv[i])=="-xVar"    && i+1<argc)  xVar  = string(argv[i+1]);
-        else if(string(argv[i])=="-yVar"    && i+1<argc)  yVar  = string(argv[i+1]);
-        else if(string(argv[i])=="-zVar"    && i+1<argc)  zVar  = string(argv[i+1]);
-        else if(string(argv[i])=="-cond"    && i+1<argc)  cond  = string(argv[i+1]);
-        else if(string(argv[i])=="-mass"    && i+1<argc)  mass  = atof(string(argv[i+1]).c_str());
-        else if(string(argv[i])=="-width"   && i+1<argc)  width = atof(string(argv[i+1]).c_str());
-        else if(string(argv[i])=="-limit"   && i+1<argc)  limit = atof(string(argv[i+1]).c_str());
-        else if(string(argv[i])=="-zMin"    && i+1<argc)  zMin  = atof(string(argv[i+1]).c_str());
-        else if(string(argv[i])=="-zMax"    && i+1<argc)  zMax  = atof(string(argv[i+1]).c_str());
-        else                                           options += string(argv[i]) + " ";
+             if(string(argv[i])=="-file"    && i+1<argc)  file    = string(argv[i+1]);
+        else if(string(argv[i])=="-name"    && i+1<argc)  name    = string(argv[i+1]);
+        else if(string(argv[i])=="-path"    && i+1<argc)  path    = string(argv[i+1]);
+        else if(string(argv[i])=="-xVar"    && i+1<argc)  xVar    = string(argv[i+1]);
+        else if(string(argv[i])=="-yVar"    && i+1<argc)  yVar    = string(argv[i+1]);
+        else if(string(argv[i])=="-zVar"    && i+1<argc)  zVar    = string(argv[i+1]);
+        else if(string(argv[i])=="-cond"    && i+1<argc)  cond    = string(argv[i+1]);
+        else if(string(argv[i])=="-channel" && i+1<argc)  channel = string(argv[i+1]);
+        else if(string(argv[i])=="-type"    && i+1<argc)  type    = string(argv[i+1]);
+        else if(string(argv[i])=="-mass"    && i+1<argc)  mass    = atof(string(argv[i+1]).c_str());
+        else if(string(argv[i])=="-width"   && i+1<argc)  width   = atof(string(argv[i+1]).c_str());
+        else if(string(argv[i])=="-limit"   && i+1<argc)  limit   = atof(string(argv[i+1]).c_str());
+        else if(string(argv[i])=="-zMin"    && i+1<argc)  zMin    = atof(string(argv[i+1]).c_str());
+        else if(string(argv[i])=="-zMax"    && i+1<argc)  zMax    = atof(string(argv[i+1]).c_str());
+        else                                             options += string(argv[i]) + " ";
     }
 
     if(options.Contains("doWidthMatching")) limit = 1.;
@@ -73,7 +77,7 @@ int main( int argc, char* argv[] )
     TH2D* xsecLimitsPlane = 0;
     if(options.Contains("doWidthMatching") && zVar.Contains("n_"))
     {
-        xsecLimitsPlane = GetLimitsPlane(DrawTuple(tuple, xVar, yVar, "100*width/poleMass", mass, cond), mass);
+        xsecLimitsPlane = GetLimitsPlane(DrawTuple(tuple, xVar, yVar, "100*width/poleMass", mass, cond), mass, channel, type);
         hist2->Divide(xsecLimitsPlane);
     }
 
@@ -85,26 +89,12 @@ int main( int argc, char* argv[] )
 
     int contN = 100;
 
-    /*// doesn't work
-    double* contList = new double[contN];
-    //contList[0] = limit;
-
-    for(int l=0; l<contN; l++)
-    {
-        contList[l] = l*1.*(zMax-zMin)/contN;
-    }
-
-    //hist2->SetContour(contN,contList);
-    */
-
     TCanvas* canvas_temp = new TCanvas("can_temp","can_temp",800,600);
     canvas_temp->SetRightMargin(0.2);
 
     hist2->SetContour(contN);
     hist2->Draw("CONT Z LIST");
     canvas_temp->Update();
-
-    //gROOT->GetListOfSpecials()->Print();
 
     TObjArray *conts = (TObjArray*)gROOT->GetListOfSpecials()->FindObject("contours");
     TList* contLevel = NULL;
@@ -117,11 +107,7 @@ int main( int argc, char* argv[] )
         return 0;
     }
 
-    for(int i=0; i<conts->GetSize(); i++)
-    {
-        contLevel = (TList*)conts->At(i);
-        //cout << "contour " << i << " has " << contLevel->GetSize() << " graphs" << endl;
-    }
+    for(int i=0; i<conts->GetSize(); i++) contLevel = (TList*)conts->At(i);
 
     TCanvas* canvas = new TCanvas("can","can",800,600);
     canvas->cd();
@@ -168,8 +154,8 @@ int main( int argc, char* argv[] )
                 //gc->SetFillStyle(0);
                 gc->SetName("cont_"+TString::Itoa(i,10)+"_"+TString::Itoa(j,10));
                 gc->SetTitle("cont_"+TString::Itoa(i,10)+"_"+TString::Itoa(j,10));
-                gc->GetXaxis()->SetLimits(hist2->GetXaxis()->GetXmin(),hist2->GetXaxis()->GetXmax());
-                gc->GetYaxis()->SetRangeUser(hist2->GetYaxis()->GetXmin(),hist2->GetYaxis()->GetXmax());
+                gc->GetXaxis()->SetLimits(-1.*hist2->GetXaxis()->GetXmin(),hist2->GetXaxis()->GetXmax());
+                gc->GetYaxis()->SetRangeUser(-1*hist2->GetYaxis()->GetXmin(),hist2->GetYaxis()->GetXmax());
                 if(i==winner) closest.push_back(gc);
                 if(i==0 && j==0) gc->Draw("AL");
                 else gc->Draw("same");
@@ -314,11 +300,8 @@ TGraph* InvertMe(TGraph* graph, bool invertx, bool inverty)
     return inverted;
 }
 
-TH2D* GetLimitsPlane(TH2D* widthPlane, double mass)
+TH2D* GetLimitsPlane(TH2D* widthPlane, double mass, TString channel, TString type)
 {
-    TString channel = "ll";
-    TString type = "obs";
-
     TH2D* hist = (TH2D*)widthPlane->Clone("limitsPlane");
     hist->SetName("limitsPlane");
     hist->SetTitle("limitsPlane");
