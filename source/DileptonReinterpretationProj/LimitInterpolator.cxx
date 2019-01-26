@@ -19,7 +19,6 @@
 using namespace std;
 
 void Initialize();
-vector<double> GetVectorFromTuple(TNtupleD* tuple, TString var, TString cond="", bool clean=false);
 vector<double> GetBoundaries(TGraph* gr);
 vector<double> GetBoundaries(vector<double> centers);
 void AddGraphToTuple(TGraph* gr, TNtupleD* tuple, double width, int channel, int type);
@@ -35,19 +34,23 @@ int main( int argc, char* argv[] )
     TString path      = "output/HVTPlane.root";
     double mass       = 4000.;
     double width      = 3.0;
+    TString channel   = "ll";
+    TString type      = "obs";
 
     for(int i=0; i<argc; i++)
     {
-             if(string(argv[i])=="-file"    && i+1<argc)  file  = string(argv[i+1]);
-             if(string(argv[i])=="-name"    && i+1<argc)  name  = string(argv[i+1]);
-             if(string(argv[i])=="-path"    && i+1<argc)  path  = string(argv[i+1]);
-        else if(string(argv[i])=="-mass"    && i+1<argc)  mass  = atof(string(argv[i+1]).c_str());
-        else if(string(argv[i])=="-width"   && i+1<argc)  width = atof(string(argv[i+1]).c_str());
+             if(string(argv[i])=="-file"    && i+1<argc)  file    = string(argv[i+1]);
+        else if(string(argv[i])=="-name"    && i+1<argc)  name    = string(argv[i+1]);
+        else if(string(argv[i])=="-path"    && i+1<argc)  path    = string(argv[i+1]);
+        else if(string(argv[i])=="-mass"    && i+1<argc)  mass    = atof(string(argv[i+1]).c_str());
+        else if(string(argv[i])=="-width"   && i+1<argc)  width   = atof(string(argv[i+1]).c_str());
+        else if(string(argv[i])=="-channel" && i+1<argc)  channel = string(argv[i+1]);
+        else if(string(argv[i])=="-type"    && i+1<argc)  type    = string(argv[i+1]);
     }
 
     Initialize();
 
-    GetLimit(mass, width);
+    GetLimit(mass, width, channel, type);
 
     return 0;
 }
@@ -116,34 +119,6 @@ void Initialize()
     outFile->Close();
 }
 
-vector<double> GetVectorFromTuple(TNtupleD* tuple, TString var, TString cond, bool clean)
-{
-    vector<double> vec;
-
-    int n = tuple->Draw(var,cond,"goff");
-
-    if(n>0 && var!="")
-    {
-        double *array = new double[n];
-
-        array = tuple->GetV1();
-
-        vec.insert(vec.end(), &array[0], &array[n-1]);
-
-        if(clean)
-        {
-            sort( vec.begin(), vec.end() );
-
-            vec.erase( unique( vec.begin(), vec.end() ), vec.end() );
-
-            cout << "The variable " << var << " contains " << vec.size() << " unique entries" << endl;
-        }
-    }
-    else cout << "returning empty vector!" << endl;
-
-    return vec;
-}
-
 vector<double> GetBoundaries(TGraph* gr)
 {
     vector<double> centers;
@@ -174,7 +149,7 @@ void AddGraphToTuple(TGraph* gr, TNtupleD* limitTuple, double width, int channel
 {
     for (int xIndex=0; xIndex<(int)gr->GetN(); xIndex++)
     {
-        limitTuple->Fill(gr->GetX()[xIndex], width, gr->Eval(xIndex), 1.*channel, 1.*type);
+        limitTuple->Fill(gr->GetX()[xIndex], width, gr->GetY()[xIndex], 1.*channel, 1.*type);
     }
 }
 
@@ -192,13 +167,23 @@ void GetLimit(double mass, double width, TString channel, TString type)
 {
     TString mapName = "limitMap_" + channel + "_inclSyst_" + type;
     TFile* mapFile = new TFile("data/LimitInterpolator.root","read");
-    //TGraph2D* map = (TGraph2D*)mapFile->Get(mapName)->Clone();
-    TH2D* map = (TH2D*)mapFile->Get(mapName)->Clone();
+    TGraph2D* map = (TGraph2D*)mapFile->Get(mapName)->Clone();
+    //TH2D* map = (TH2D*)mapFile->Get(mapName)->Clone();
+    //TNtupleD* limitTuple = (TNtupleD*)mapFile->Get("limitTuple");
+
     if(!map)
     {
         cout << "ERROR: Could not find the map " << mapName << " in data/LimitInterpolator.root !" << endl;
         return;
     }
+
+    //int channelIndex = channel=="ee" ? channelIndex=0 : channel=="mm" ? channelIndex=1 : channel=="ll" ? channelIndex=2 : -1;
+    //int typeIndex = type=="exp" ? typeIndex=0 : type=="obs" ? typeIndex=1 : -1;
+    //TString massCond = "(mass > " + TString::Format("%.2f",mass*0.8) + ") && (mass < " + TString::Format("%.2f",mass*1.2) + ")";
+    //int n = limitTuple->Draw("mass:width:limit",massCond + " && channel=="+TString::Itoa(channelIndex,10)+" && type=="+TString::Itoa(typeIndex,10),"goff");
+    //cout << "limitTuple->Draw(\"mass:width:limit\","+massCond+" && \"channel==\""+TString::Itoa(channelIndex,10)+"\" && type==\""+TString::Itoa(typeIndex,10)+"\",\"goff\") = " << n << endl;
+    //TGraph2D* map = new TGraph2D(n,limitTuple->GetV1(),limitTuple->GetV2(),limitTuple->GetV3());
+    //map->SetName("test");
 
     TFile* outFile = new TFile("test.root","recreate");
     map->Write();
@@ -208,5 +193,5 @@ void GetLimit(double mass, double width, TString channel, TString type)
     outFile->Close();
 
     double limit = map->Interpolate(mass,width);
-    cout << "The " << type << " limit in the " << channel << " channel at mass " << mass << " and width " << width << " is " << limit << endl;
+    cout << "The " << type << " limit in the " << channel << " channel " << mass << "GeV and " << width << "\% width is " << limit << "fb" << endl;
 }
