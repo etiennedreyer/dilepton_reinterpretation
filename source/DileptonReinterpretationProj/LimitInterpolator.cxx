@@ -19,7 +19,10 @@
 using namespace std;
 
 void Initialize();
+vector<double> GetBoundaries(TGraph* gr);
+vector<double> GetBoundaries(vector<double> centers);
 void AddGraphToMap(TGraph* gr, TGraph2D* mp, double yVal);
+void AddGraphToMap(TGraph* gr, TH2D* mp, double yVal);
 void GetLimit(double mass, double width, TString channel="ll", TString type="obs");
 
 int main( int argc, char* argv[] )
@@ -65,19 +68,23 @@ void Initialize()
             TString pathShort = paths[pathIndex];
             pathShort.ReplaceAll("data/","").ReplaceAll(".root","").ReplaceAll("limitCurves_","limitMap_");
 
-            TGraph2D* mp = new TGraph2D();
-            mp->SetName(pathShort+"_"+types[typeIndex]);
-            mp->SetTitle(pathShort+"_"+types[typeIndex]);
+            //TGraph2D* mp = new TGraph2D();
+            TH2D* mp = 0;//new TGraph2D();
+            TString mpName = pathShort+"_"+types[typeIndex];
 
-            if(outFile->Get(mp->GetName())) continue;
+            if(outFile->Get(mpName)) continue;
 
             for(int widthIndex=0; widthIndex<widths.size(); widthIndex++)
             {
                 TFile* file = new TFile(paths[pathIndex],"read");
                 TGraphAsymmErrors* gr = (TGraphAsymmErrors*)file->Get(types[typeIndex]+"Limit_"+TString::Format("%.6f",widths[widthIndex]))->Clone();
 
-                mp->SetNpx(gr->GetN());
-                mp->SetNpy(widths.size());
+                if(!mp)
+                {
+                    mp = new TH2D(mpName,mpName,gr->GetN(),&GetBoundaries(gr)[0],widths.size(),&GetBoundaries(widths)[0]);
+                }
+                //mp->SetNpx(gr->GetN());
+                //mp->SetNpy(widths.size());
                 AddGraphToMap(gr,mp,widths[widthIndex]);
             }
 
@@ -91,19 +98,48 @@ void Initialize()
     outFile->Close();
 }
 
+vector<double> GetBoundaries(TGraph* gr)
+{
+    vector<double> centers;
+
+    for (int xIndex=0; xIndex<(int)gr->GetXaxis()->GetNbins(); xIndex++) centers.push_back(gr->GetXaxis()->GetBinCenter(xIndex));
+
+    //cout << "graph has " << (int)gr->GetXaxis()->GetNbins() << " entries" << endl;
+    return GetBoundaries(centers);
+}
+
+vector<double> GetBoundaries(vector<double> centers)
+{
+    vector<double> edges = {centers[0] - (centers[1] - centers[0])/2.};
+    for (int i=0; i<(int)centers.size()-1; i++) edges.push_back(edges[i] + 2*(centers[i] - edges[i]));
+    edges.push_back(centers[centers.size()-1] + 2*(centers[centers.size()-1] - edges[edges.size()-1]));
+
+    /*
+    cout << "First center = " << centers[0] << endl;
+    cout << "Printing " << edges.size() << " edges..." << endl;
+    for (int i=0; i<(int)edges.size(); i++) cout << edges[i] << endl;
+    cout << "Last center = " << centers[centers.size()-1] << endl;
+    */
+
+    return edges;
+}
+
 void AddGraphToMap(TGraph* gr, TGraph2D* mp, double yVal)
 {
-    for (int xIndex=0; xIndex<(int)gr->GetN(); xIndex++)
-    {
-        mp->SetPoint(mp->GetN()+xIndex , gr->GetX()[xIndex], yVal, gr->Eval(xIndex));
-    }
+    for (int xIndex=0; xIndex<(int)gr->GetN(); xIndex++) mp->SetPoint(mp->GetN()+xIndex , gr->GetX()[xIndex], yVal, gr->Eval(xIndex));
+}
+
+void AddGraphToMap(TGraph* gr, TH2D* mp, double yVal)
+{
+    for (int xIndex=0; xIndex<(int)gr->GetN(); xIndex++) mp->Fill(gr->GetX()[xIndex], yVal, gr->Eval(xIndex));
 }
 
 void GetLimit(double mass, double width, TString channel, TString type)
 {
     TString mapName = "limitMap_" + channel + "_inclSyst_" + type;
     TFile* mapFile = new TFile("data/LimitInterpolator.root","read");
-    TGraph2D* map = (TGraph2D*)mapFile->Get(mapName)->Clone();
+    //TGraph2D* map = (TGraph2D*)mapFile->Get(mapName)->Clone();
+    TH2D* map = (TH2D*)mapFile->Get(mapName)->Clone();
     if(!map)
     {
         cout << "ERROR: Could not find the map " << mapName << " in data/LimitInterpolator.root !" << endl;
