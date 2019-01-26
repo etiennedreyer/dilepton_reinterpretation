@@ -19,9 +19,10 @@
 using namespace std;
 
 void Initialize();
+vector<double> GetVectorFromTuple(TNtupleD* tuple, TString var, TString cond="", bool clean=false);
 vector<double> GetBoundaries(TGraph* gr);
 vector<double> GetBoundaries(vector<double> centers);
-void AddGraphToTuple(TGraph* gr, TNtupleD* tuple, double width, TString channel, TString type);
+void AddGraphToTuple(TGraph* gr, TNtupleD* tuple, double width, int channel, int type);
 void AddGraphToMap(TGraph* gr, TGraph2D* mp, double yVal);
 void AddGraphToMap(TGraph* gr, TH2D* mp, double yVal);
 void GetLimit(double mass, double width, TString channel="ll", TString type="obs");
@@ -67,13 +68,15 @@ void Initialize()
 
     for(int pathIndex=0; pathIndex<paths.size(); pathIndex++)
     {
+        TString channel = paths[pathIndex].Contains("ee") ? "ee" : paths[pathIndex].Contains("mm") ? "mm" : paths[pathIndex].Contains("ll") ? "ll" : "";
+
         for(int typeIndex=0; typeIndex<types.size(); typeIndex++)
         {
             TString pathShort = paths[pathIndex];
             pathShort.ReplaceAll("data/","").ReplaceAll(".root","").ReplaceAll("limitCurves_","limitMap_");
 
             //TGraph2D* mp = new TGraph2D();
-            TH2D* mp = 0;//new TGraph2D();
+            //TH2D* mp = 0;//new TGraph2D();
             TString mpName = pathShort+"_"+types[typeIndex];
 
             if(outFile->Get(mpName)) continue;
@@ -83,18 +86,27 @@ void Initialize()
                 TFile* file = new TFile(paths[pathIndex],"read");
                 TGraphAsymmErrors* gr = (TGraphAsymmErrors*)file->Get(types[typeIndex]+"Limit_"+TString::Format("%.6f",widths[widthIndex]))->Clone();
 
-                if(!mp)
-                {
-                    mp = new TH2D(mpName,mpName,gr->GetN(),&GetBoundaries(gr)[0],widths.size(),&GetBoundaries(widths)[0]);
-                }
+                //if(!mp)
+                //{
+                //    mp = new TH2D(mpName,mpName,gr->GetN(),&GetBoundaries(gr)[0],widths.size(),&GetBoundaries(widths)[0]);
+                //}
                 //mp->SetNpx(gr->GetN());
                 //mp->SetNpy(widths.size());
-                AddGraphToTuple (gr, limitTuple, widths[widthIndex], pathShort, types[typeIndex]);
-                AddGraphToMap   (gr,mp,widths[widthIndex]);
+                AddGraphToTuple (gr, limitTuple, widths[widthIndex], pathIndex, typeIndex);
+                //AddGraphToMap   (gr,mp,widths[widthIndex]);
             }
 
+            int n = limitTuple->Draw("mass:width:limit","channel=="+TString::Itoa(pathIndex,10)+" && type=="+TString::Itoa(typeIndex,10),"goff");
+            if(n==0) cout << "empty!" << endl;
+
+            cout << "limitTuple->Draw(\"mass:width:limit\",\"channel==\""+TString::Itoa(pathIndex,10)+"\" && type==\""+TString::Itoa(typeIndex,10)+"\",\"goff\") = " << n << endl;
+
+            TGraph2D* mp = new TGraph2D(n,limitTuple->GetV1(),limitTuple->GetV2(),limitTuple->GetV3());
+            mp->SetName(mpName);
+            mp->SetTitle(mpName);
+
             limitMaps->Add(mp);
-                
+
         }
     }
 
@@ -102,6 +114,34 @@ void Initialize()
     limitTuple->Write();
     limitMaps->Write();
     outFile->Close();
+}
+
+vector<double> GetVectorFromTuple(TNtupleD* tuple, TString var, TString cond, bool clean)
+{
+    vector<double> vec;
+
+    int n = tuple->Draw(var,cond,"goff");
+
+    if(n>0 && var!="")
+    {
+        double *array = new double[n];
+
+        array = tuple->GetV1();
+
+        vec.insert(vec.end(), &array[0], &array[n-1]);
+
+        if(clean)
+        {
+            sort( vec.begin(), vec.end() );
+
+            vec.erase( unique( vec.begin(), vec.end() ), vec.end() );
+
+            cout << "The variable " << var << " contains " << vec.size() << " unique entries" << endl;
+        }
+    }
+    else cout << "returning empty vector!" << endl;
+
+    return vec;
 }
 
 vector<double> GetBoundaries(TGraph* gr)
@@ -130,12 +170,11 @@ vector<double> GetBoundaries(vector<double> centers)
     return edges;
 }
 
-void AddGraphToTuple(TGraph* gr, TNtupleD* limitTuple, double width, TString channel, TString type)
+void AddGraphToTuple(TGraph* gr, TNtupleD* limitTuple, double width, int channel, int type)
 {
-    vector<double> vals;
     for (int xIndex=0; xIndex<(int)gr->GetN(); xIndex++)
     {
-        limitTuple->Fill(gr->GetX()[xIndex], width, gr->Eval(xIndex), channel.Contains("ee") ? 0. : channel.Contains("mm") ? 1. : channel.Contains("ll") ? 2. : -1., type=="exp" ? 0. : type=="obs" ? 1. : -1.);
+        limitTuple->Fill(gr->GetX()[xIndex], width, gr->Eval(xIndex), 1.*channel, 1.*type);
     }
 }
 
