@@ -21,6 +21,7 @@ using namespace std;
 void Initialize();
 vector<double> GetBoundaries(TGraph* gr);
 vector<double> GetBoundaries(vector<double> centers);
+void AddGraphToTuple(TGraph* gr, TNtupleD* tuple, double width, TString channel, TString type);
 void AddGraphToMap(TGraph* gr, TGraph2D* mp, double yVal);
 void AddGraphToMap(TGraph* gr, TH2D* mp, double yVal);
 void GetLimit(double mass, double width, TString channel="ll", TString type="obs");
@@ -58,6 +59,9 @@ void Initialize()
     vector<TString> types = {"obs","exp"};
     vector<double> widths = {0.0001,0.5,1.2,3.0,6.0,10.0};
 
+    TNtupleD* limitTuple = new TNtupleD("limitTuple","limitTuple","mass:width:limit:channel:type");
+    //exp=0, obs=1, ee=0, mm=1, ll=2
+
     TObjArray* limitMaps = new TObjArray();
     limitMaps->SetName("limitMaps");
 
@@ -85,7 +89,8 @@ void Initialize()
                 }
                 //mp->SetNpx(gr->GetN());
                 //mp->SetNpy(widths.size());
-                AddGraphToMap(gr,mp,widths[widthIndex]);
+                AddGraphToTuple (gr, limitTuple, widths[widthIndex], pathShort, types[typeIndex]);
+                AddGraphToMap   (gr,mp,widths[widthIndex]);
             }
 
             limitMaps->Add(mp);
@@ -94,6 +99,7 @@ void Initialize()
     }
 
     outFile->cd();
+    limitTuple->Write();
     limitMaps->Write();
     outFile->Close();
 }
@@ -122,6 +128,15 @@ vector<double> GetBoundaries(vector<double> centers)
     */
 
     return edges;
+}
+
+void AddGraphToTuple(TGraph* gr, TNtupleD* limitTuple, double width, TString channel, TString type)
+{
+    vector<double> vals;
+    for (int xIndex=0; xIndex<(int)gr->GetN(); xIndex++)
+    {
+        limitTuple->Fill(gr->GetX()[xIndex], width, gr->Eval(xIndex), channel.Contains("ee") ? 0. : channel.Contains("mm") ? 1. : channel.Contains("ll") ? 2. : -1., type=="exp" ? 0. : type=="obs" ? 1. : -1.);
+    }
 }
 
 void AddGraphToMap(TGraph* gr, TGraph2D* mp, double yVal)
