@@ -16,7 +16,6 @@
 
 using namespace std;
 
-vector<double> GetVectorFromTuple(TNtupleD*, TString, TString, bool clean = false);
 void AddColorPalette(TCanvas* can, TString title, double min, double max);
 void PatchUp(TH2D* hist);
 TGraph* InvertMe(TGraph* graph, bool invertx, bool inverty);
@@ -210,34 +209,6 @@ int main( int argc, char* argv[] )
     canvas->Print(path.ReplaceAll(".root",".pdf"),"pdf");
 
     return 0;
-}
-
-vector<double> GetVectorFromTuple(TNtupleD* tuple, TString var, TString cond, bool clean)
-{
-    vector<double> vec;
-
-    int n = tuple->Draw(var,cond,"goff");
-
-    if(n>0 && var!="")
-    {
-        double *array = new double[n];
-
-        array = tuple->GetV1();
-
-        vec.insert(vec.end(), &array[0], &array[n-1]);
-
-        if(clean)
-        {
-            sort( vec.begin(), vec.end() );
-
-            vec.erase( unique( vec.begin(), vec.end() ), vec.end() );
-
-            cout << "The variable " << var << " contains " << vec.size() << " unique entries" << endl;
-        }
-    }
-    else cout << "returning empty vector!" << endl;
-
-    return vec;
 }
 
 void AddColorPalette(TCanvas* can, TString title, double min, double max)
