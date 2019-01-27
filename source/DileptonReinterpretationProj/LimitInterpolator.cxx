@@ -18,17 +18,18 @@
 
 using namespace std;
 
-void Initialize();
-void GetLimit(double mass, double width, TString channel="ll", TString type="obs");
+void Initialize(TString file);
+void GetLimit(double mass, double width, double xsec, TString channel, TString type, TString file, TString path);
 
 int main( int argc, char* argv[] )
 {
 
-    TString file      = "data/merged_HVT_el_result_5sqrtMass_nokFactor_noPtEtaCuts.root";
+    TString file      = "output/HVTPlane.root";
     TString name      = "resultsTuple";
-    TString path      = "output/HVTPlane.root";
+    TString path      = "output/result_DRP.root";
     double mass       = 4000.;
     double width      = 3.0;
+    double xsec       = -1.;
     TString channel   = "ll";
     TString type      = "obs";
 
@@ -39,20 +40,21 @@ int main( int argc, char* argv[] )
         else if(string(argv[i])=="-path"    && i+1<argc)  path    = string(argv[i+1]);
         else if(string(argv[i])=="-mass"    && i+1<argc)  mass    = atof(string(argv[i+1]).c_str());
         else if(string(argv[i])=="-width"   && i+1<argc)  width   = atof(string(argv[i+1]).c_str());
+        else if(string(argv[i])=="-xsec"    && i+1<argc)  xsec    = atof(string(argv[i+1]).c_str());
         else if(string(argv[i])=="-channel" && i+1<argc)  channel = string(argv[i+1]);
         else if(string(argv[i])=="-type"    && i+1<argc)  type    = string(argv[i+1]);
     }
 
-    Initialize();
+    Initialize(file);
 
-    GetLimit(mass, width, channel, type);
+    GetLimit(mass, width, xsec, channel, type, file, path);
 
     return 0;
 }
 
-void Initialize()
+void Initialize(TString file)
 {
-    TFile* outFile = new TFile("data/LimitInterpolator.root","update");
+    TFile* outFile = new TFile(file,"update");
 
     vector<TString> paths = {"data/limitCurves_ee_inclSyst.root","data/limitCurves_mm_inclSyst.root","data/limitCurves_ll_inclSyst.root"};
     vector<TString> types = {"obs","exp"};
@@ -105,10 +107,10 @@ void Initialize()
     outFile->Close();
 }
 
-void GetLimit(double mass, double width, TString channel, TString type)
+void GetLimit(double mass, double width, double xsec, TString channel, TString type, TString file, TString path)
 {
     TString mapName = "limitMap_" + channel + "_inclSyst_" + type;
-    TFile* mapFile = new TFile("data/LimitInterpolator.root","read");
+    TFile* mapFile = new TFile(file,"read");
     TGraph2D* map = (TGraph2D*)mapFile->Get(mapName);//->Clone();
 
     if(!map)
@@ -121,5 +123,13 @@ void GetLimit(double mass, double width, TString channel, TString type)
 
     mapFile->Close();
 
-    cout << "The " << type << " limit in the " << channel << " channel " << mass << "GeV and " << width << "\% width is " << limit << "fb" << endl;
+    cout << "The " << type << " limit in the " << channel << " channel at " << mass << "GeV and " << width << "\% width is " << limit << "fb" << endl;
+
+    cout << "Writing results to " << path << endl;
+
+    TFile* outFile = new TFile(path,"recreate");
+    TNtupleD* result = new TNtupleD("reinterpretation","reinterpretation","mass:width:xsec:limit:excluded:channel:type");
+    result->Fill(mass,width,xsec,limit, xsec > limit ? 1. : 0., channel == "ee" ? 0. : channel == "mm" ? 1. : channel == "ll" ? 2. : -1., type == "exp" ? 0. : type == "obs" ? 1. : -1.);
+    result->Write();
+    outFile->Close();
 }
