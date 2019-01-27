@@ -3,8 +3,9 @@
 import os
 
 indir="output/"
-planes={"gTl_gPhi","gTl_gTq"}
 outdir="output/"
+basename="merged_HVT_el_result_nokFactor_doWidthMatching"
+planes={"gTl_gPhi","gTl_gTq"}
 masses=["3000","4000","5000"]
 channels=["ee","mm","ll"]
 limits=["exp","obs"]
@@ -70,12 +71,12 @@ for channel in channels:
         for mass in masses:
             for limit in limits:
 
-                card="HVT_%s_%s_%s_%s.dat" % (plane,mass,channel,limit)
+                card="HVT_%s_%s_%s_%s_%s.dat" % (basename,plane,mass,channel,limit)
 
                 f=open(outdir + card,"w+")
 
                 #f.write("file: %smakeHVTPlanes_limitCurves_%s_inclSyst_%sLimit_3.000000_%s_%s.root\n" % (indir+"HVTPlanes_"+plane+"/",channel,limit,mass,plane))
-                f.write("file: %scontour_merged_HVT_el_result_nokFactor_%s_%s_%s_%s.root\n" % (indir,plane,mass,channel,limit))
+                f.write("file: %scontour_%s_%s_%s_%s_%s.root\n" % (indir,basename,plane,mass,channel,limit))
                 f.write("name: mg\n")
                 #f.write("title: %s\n" % (title[mass]))
                 f.write("titlex: %s\n" % (titlex[plane]))

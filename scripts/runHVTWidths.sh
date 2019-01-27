@@ -9,7 +9,7 @@ yVar='gTl'
 #xVar='gPhi'
 #yVar='gTl'
 
-for file in 'merged_HVT_el_result_nokFactor'; do
+for file in 'merged_HVT_el_result' 'merged_HVT_el_result_nokFactor' 'merged_HVT_el_result_5sqrtMass_nokFactor_noPtEtaCuts'; do
     for mass in '3000' '4000' '5000'; do
 
         ${cmd} -file "data/${file}.root" \

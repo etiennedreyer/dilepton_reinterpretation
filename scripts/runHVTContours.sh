@@ -9,7 +9,10 @@ yVar='gTl'
 #xVar='gPhi'
 #yVar='gTl'
 
-for file in 'merged_HVT_el_result_nokFactor'; do
+doWidthMatching="_doWidthMatching"
+#doWidthMatching=""
+
+for file in 'merged_HVT_el_result' 'merged_HVT_el_result_nokFactor' 'merged_HVT_el_result_5sqrtMass_nokFactor_noPtEtaCuts'; do
     for mass in '3000' '4000' '5000'; do
         for channel in 'ee' 'mm' 'll'; do
             for type in 'exp' 'obs'; do
@@ -20,8 +23,8 @@ for file in 'merged_HVT_el_result_nokFactor'; do
                        -zVar "n_acc*1000*1000" \
                        -channel ${channel} \
                        -type ${type} \
-                       -path "output/contour_${file}_${yVar}_${xVar}_${mass}_${channel}_${type}.root" \
-                       -doWidthMatching
+                       -path "output/contour_${file}${doWidthMatching}_${yVar}_${xVar}_${mass}_${channel}_${type}.root" \
+                       ${doWidthMatching}
             done
         done
     done
