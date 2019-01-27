@@ -19,35 +19,42 @@
 using namespace std;
 
 void Initialize(TString file);
-void GetLimit(double mass, double width, double xsec, TString channel, TString type, TString file, TString path);
+bool AllEqual(vector<int> vals);
+void GetLimit(vector<double> mass, vector<double> width, vector<double> xsec, TString channel, TString type, TString file, TString path);
 
 int main( int argc, char* argv[] )
 {
 
-    TString file      = "output/HVTPlane.root";
-    TString name      = "resultsTuple";
-    TString path      = "output/result_DRP.root";
-    double mass       = 4000.;
-    double width      = 3.0;
-    double xsec       = -1.;
-    TString channel   = "ll";
-    TString type      = "obs";
+    TString file    = "output/HVTPlane.root";
+    TString path    = "output/result_DRP.root";
+    TString channel = "ll";
+    TString type    = "obs";
+    vector<double> mass;
+    vector<double> width;
+    vector<double> xsec;
 
     for(int i=0; i<argc; i++)
     {
-             if(string(argv[i])=="-file"    && i+1<argc)  file    = string(argv[i+1]);
-        else if(string(argv[i])=="-name"    && i+1<argc)  name    = string(argv[i+1]);
-        else if(string(argv[i])=="-path"    && i+1<argc)  path    = string(argv[i+1]);
-        else if(string(argv[i])=="-mass"    && i+1<argc)  mass    = atof(string(argv[i+1]).c_str());
-        else if(string(argv[i])=="-width"   && i+1<argc)  width   = atof(string(argv[i+1]).c_str());
-        else if(string(argv[i])=="-xsec"    && i+1<argc)  xsec    = atof(string(argv[i+1]).c_str());
-        else if(string(argv[i])=="-channel" && i+1<argc)  channel = string(argv[i+1]);
-        else if(string(argv[i])=="-type"    && i+1<argc)  type    = string(argv[i+1]);
+             if(string(argv[i])=="-file"    && i+1<argc)  file   = string(argv[i+1]);
+        else if(string(argv[i])=="-path"    && i+1<argc)  path   = string(argv[i+1]);
+        else if(string(argv[i])=="-channel" && i+1<argc)  channel= string(argv[i+1]);
+        else if(string(argv[i])=="-type"    && i+1<argc)  type   = string(argv[i+1]);
+        else if(string(argv[i])=="-mass"    && i+1<argc)  mass   .push_back( atof(string(argv[i+1]).c_str()));
+        else if(string(argv[i])=="-width"   && i+1<argc)  width  .push_back( atof(string(argv[i+1]).c_str()));
+        else if(string(argv[i])=="-xsec"    && i+1<argc)  xsec   .push_back( atof(string(argv[i+1]).c_str()));
     }
+
+    //Default values:
+    if(mass.size()==0)    mass    = {4000.};
+    if(width.size()==0)   width   = {3.0};
+    if(xsec.size()==0)    xsec    = {-1.};
 
     Initialize(file);
 
-    GetLimit(mass, width, xsec, channel, type, file, path);
+    vector<int> sizes = {(int)mass.size(),(int)width.size(),(int)xsec.size()};
+
+    if(!AllEqual(sizes)) cout << "ERROR: Currently only supports equal number of (-mass, -width, -xsec) input vectors!" << endl;
+    else GetLimit(mass, width, xsec, channel, type, file, path);
 
     return 0;
 }
@@ -107,11 +114,19 @@ void Initialize(TString file)
     outFile->Close();
 }
 
-void GetLimit(double mass, double width, double xsec, TString channel, TString type, TString file, TString path)
+bool AllEqual(vector<int> vals)
+{
+    return adjacent_find( vals.begin(), vals.end(), not_equal_to<int>() ) == vals.end();
+}
+
+void GetLimit(vector<double> mass, vector<double> width, vector<double> xsec, TString channel, TString type, TString file, TString path)
 {
     TString mapName = "limitMap_" + channel + "_inclSyst_" + type;
     TFile* mapFile = new TFile(file,"read");
     TGraph2D* map = (TGraph2D*)mapFile->Get(mapName);//->Clone();
+
+    TNtupleD* result = new TNtupleD("reinterpretation","reinterpretation","mass:width:xsec:limit:excluded:channel:type");
+    result->SetDirectory(0);
 
     if(!map)
     {
@@ -119,17 +134,18 @@ void GetLimit(double mass, double width, double xsec, TString channel, TString t
         return;
     }
 
-    double limit = map->Interpolate(mass,width);
-
+    for(int i=0; i<(int)mass.size(); i++)
+    {
+        double limit = map->Interpolate(mass[i],width[i]);
+        cout << "The " << type << " limit in the " << channel << " channel at " << mass[i] << "GeV and " << width[i] << "\% width is " << limit << "fb" << endl;
+        result->Fill(mass[i],width[i],xsec[i],limit, xsec[i] > limit ? 1. : 0., channel == "ee" ? 0. : channel == "mm" ? 1. : channel == "ll" ? 2. : -1., type == "exp" ? 0. : type == "obs" ? 1. : -1.);
+    }
+        
     mapFile->Close();
 
-    cout << "The " << type << " limit in the " << channel << " channel at " << mass << "GeV and " << width << "\% width is " << limit << "fb" << endl;
-
-    cout << "Writing results to " << path << endl;
+    cout << "\nWriting results to " << path << endl;
 
     TFile* outFile = new TFile(path,"recreate");
-    TNtupleD* result = new TNtupleD("reinterpretation","reinterpretation","mass:width:xsec:limit:excluded:channel:type");
-    result->Fill(mass,width,xsec,limit, xsec > limit ? 1. : 0., channel == "ee" ? 0. : channel == "mm" ? 1. : channel == "ll" ? 2. : -1., type == "exp" ? 0. : type == "obs" ? 1. : -1.);
-    result->Write();
+    if(result) result->Write();
     outFile->Close();
 }
