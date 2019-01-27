@@ -1,13 +1,21 @@
 cmd="./build/MakeHVTPlane"
 #cmd="echo"
 
+#gl-gq plane
+xVar='gTl'
+yVar='gTq'
+
+#gf-gPhi plane
+#xVar='gPhi'
+#yVar='gTl'
+
 for file in 'merged_HVT_el_result_nokFactor'; do
     for mass in '3000' '4000' '5000'; do
 
         ${cmd} -file "data/${file}.root" \
                -mass ${mass} \
-               -xVar gTl -yVar gTq \
+               -xVar ${xVar} -yVar ${yVar} \
                -zVar "100*width/poleMass" -zMin 0 -zMax 10 \
-               -path "output/widths_${file}_${mass}.root"
+               -path "output/widths_${file}_${yVar}_${xVar}_${mass}.root"
     done
 done
