@@ -5,6 +5,7 @@ import os
 indir="output/"
 outdir="output/"
 basename="merged_HVT_el_result_nokFactor_doWidthMatching"
+#basename="merged_HVT_el_result_nokFactor"
 planes={"gTl_gPhi","gTl_gTq"}
 masses=["3000","4000","5000"]
 channels=["ee","mm","ll"]
@@ -94,7 +95,12 @@ for channel in channels:
                 f.write("atlasx: 0.19\n")
                 f.write("atlasy: 0.88\n")
 
-                #if(plane=="gTl_gTq"):
+                f.write("legendminx:    %s\n" % ("0.22" if plane=="gTl_gTq" else "0.22"))
+                f.write("legendmaxx:    %s\n" % ("0.42" if plane=="gTl_gTq" else "0.70")) 
+                f.write("legendminy:    %s\n" % ("0.20" if plane=="gTl_gTq" else "0.17"))
+                f.write("legendmaxy:    %s\n" % ("0.35" if plane=="gTl_gTq" else "0.27"))
+                f.write("legendcolumns: %s\n" % ("1"    if plane=="gTl_gTq" else "3"))
+
 		f.write("latex:         #sqrt{s} = 13 TeV\n")
 		f.write("latexx:        0.19\n")
 		f.write("latexy:        0.82\n")
@@ -110,6 +116,7 @@ for channel in channels:
                 f.write("subsubsubsubsublatex:   %s\n" % ("140 fb^{-1}" if plane=="gTl_gTq" else ", 140 fb^{-1}"))
                 f.write("subsubsubsubsublatexx:  %s\n" % ("0.19"        if plane=="gTl_gTq" else "0.35"))
                 f.write("subsubsubsubsublatexy:  %s\n" % ("0.76"        if plane=="gTl_gTq" else "0.82"))
+
                 #else if(plane=="gTl_gPhi")
 
                 #f.write("latex:         #sqrt{s} = 13 TeV\n")
