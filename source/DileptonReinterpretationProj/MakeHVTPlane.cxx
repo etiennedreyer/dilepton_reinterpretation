@@ -22,7 +22,7 @@ TH2D* DrawTuple(TNtupleD* tuple, TString xVar, TString yVar, TString zVar, doubl
 void AddColorPalette(TCanvas* can, TString title, double min, double max);
 void PatchUp(TH2D* hist);
 TGraph* InvertMe(TGraph* graph, bool invertx, bool inverty);
-TH2D* GetLimitsPlane(TH2D* widthPlane, double mass, TString channel, TString type);
+TH2D* GetLimitsPlane(TH2D* widthPlane, double mass, TString channel, TString type, double overrideLimit=-1.);
 
 int main( int argc, char* argv[] )
 {
@@ -36,7 +36,7 @@ int main( int argc, char* argv[] )
     TString channel   = "ll";
     TString type      = "obs";
     double mass       = 4000.;
-    double width      =  3.;
+    double width      = -1.;
     double limit      = -1.;
     double zMin       = -1.;
     double zMax       = -1.;
@@ -62,8 +62,9 @@ int main( int argc, char* argv[] )
         else                                             options += string(argv[i]) + " ";
     }
 
-    if(options.Contains("doWidthMatching")) limit = 1.;
-    bool doContour = limit > 0.;
+    //Three ways to run in doContour mode: (1) specify limit xsec value explicitly via -limit , (2) specify the width at which to interpolate and find the limit xsec value via -width , or (3) specify -doWidthMatching option which will interpolate to find limit xsec value corresponding to the signal width at each point in the coupling plane
+    if(options.Contains("doWidthMatching") || width > 0.) limit = 1.;
+    bool doContour = limit > 0. || width > 0.;
 
     gStyle->SetPalette(kRainBow);
     gStyle->SetOptStat(kFALSE);
@@ -75,10 +76,21 @@ int main( int argc, char* argv[] )
     TH2D* hist2 = DrawTuple(tuple, xVar, yVar, zVar, mass, cond);
 
     TH2D* xsecLimitsPlane = 0;
-    if(options.Contains("doWidthMatching") && zVar.Contains("n_"))
+    if(doContour && zVar.Contains("n_"))
     {
-        TString widthVar = file=="data/merged_HVT_el_result.root" ? "100*((poleMass - massMin)/2.)/poleMass" : "100*width/poleMass";
-        xsecLimitsPlane = GetLimitsPlane(DrawTuple(tuple, xVar, yVar, widthVar, mass, cond), mass, channel, type);
+        if(options.Contains("doWidthMatching"))
+        {
+            TString widthVar = file=="data/merged_HVT_el_result.root" ? "100*((poleMass - massMin)/2.)/poleMass" : "100*width/poleMass";
+            xsecLimitsPlane = GetLimitsPlane(DrawTuple(tuple, xVar, yVar, widthVar, mass, cond), mass, channel, type);
+        }
+        else if(width > 0)
+        {
+            xsecLimitsPlane = GetLimitsPlane(DrawTuple(tuple, xVar, yVar, TString::Format("%.2f",width)+"*poleMass/poleMass", mass, cond), mass, channel, type);
+        }
+        else if(limit > 0)
+        {
+            xsecLimitsPlane = GetLimitsPlane(DrawTuple(tuple, xVar, yVar, TString::Format("%.2f",width)+"*poleMass/poleMass", mass, cond), mass, channel, type, limit);
+        }
         hist2->Divide(xsecLimitsPlane);
     }
 
@@ -301,7 +313,7 @@ TGraph* InvertMe(TGraph* graph, bool invertx, bool inverty)
     return inverted;
 }
 
-TH2D* GetLimitsPlane(TH2D* widthPlane, double mass, TString channel, TString type)
+TH2D* GetLimitsPlane(TH2D* widthPlane, double mass, TString channel, TString type, double overrideLimit)
 {
     TH2D* hist = (TH2D*)widthPlane->Clone("limitsPlane");
     hist->SetName("limitsPlane");
@@ -323,7 +335,7 @@ TH2D* GetLimitsPlane(TH2D* widthPlane, double mass, TString channel, TString typ
             int thisBin = hist->GetBin(xIndex,yIndex);
 
             double width = widthPlane->GetBinContent(thisBin);
-            double limit = map->Interpolate(mass,width);
+            double limit = overrideLimit > 0 ? overrideLimit : map->Interpolate(mass,width);
             //cout << "The " << type << " limit in the " << channel << " channel " << mass << "GeV and " << width << "\% width is " << limit << "fb" << endl;
             if(limit<min) min = limit;
             if(limit>max) max = limit;
