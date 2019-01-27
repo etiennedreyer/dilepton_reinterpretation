@@ -77,7 +77,8 @@ int main( int argc, char* argv[] )
     TH2D* xsecLimitsPlane = 0;
     if(options.Contains("doWidthMatching") && zVar.Contains("n_"))
     {
-        xsecLimitsPlane = GetLimitsPlane(DrawTuple(tuple, xVar, yVar, "100*width/poleMass", mass, cond), mass, channel, type);
+        TString widthVar = file=="data/merged_HVT_el_result.root" ? "100*((poleMass - massMin)/2.)/poleMass" : "100*width/poleMass";
+        xsecLimitsPlane = GetLimitsPlane(DrawTuple(tuple, xVar, yVar, widthVar, mass, cond), mass, channel, type);
         hist2->Divide(xsecLimitsPlane);
     }
 
