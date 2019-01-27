@@ -20,6 +20,8 @@ using namespace std;
 
 int main( int argc, char* argv[] )
 {
+    gStyle->SetPalette(kRainBow);
+
     TString fileNew      = "data/merged_HVT_el_result_5sqrtMass_nokFactor_noPtEtaCuts.root_plane_4000.root";
     TString nameNew      = "hist2";
     TString fileOld      = "data/combination_2DCrossSecMaps_el/2DCrossSecGqGlPlane_t05_r05_gH_p0.root";
@@ -61,12 +63,18 @@ int main( int argc, char* argv[] )
         }
     }
 */
-    histRatio->SetTitle("ratio new/old xsec");
-    histRatio->SetMinimum(histRatio->GetMinimum());
-    histRatio->SetMaximum(histRatio->GetMaximum());
+    TString mass = fileNew.Contains("3000") ? "3000" : fileNew.Contains("4000") ? "4000" : fileNew.Contains("5000") ? "5000" : "";
+
+    histRatio->SetTitle("ratio new/old xsec at " + mass + " GeV");
+    histRatio->SetMinimum(0.5);
+    histRatio->SetMaximum(1.5);
+    histRatio->GetZaxis()->SetTitle("#sigma / #sigma");
 
     TCanvas* can = new TCanvas("can","can",800,600);
+    can->SetRightMargin(0.2);
     histRatio->Draw("colz");
+
+    cout << "Writing ratio to " << path << endl;
 
     TFile outFile(path,"recreate");
     histNew->Write();
@@ -74,6 +82,8 @@ int main( int argc, char* argv[] )
     histRatio->Write();
     can->Write();
     outFile.Close();
+
+    can->Print(path.ReplaceAll("root","pdf"),"pdf");
 
     return 0;
 }
