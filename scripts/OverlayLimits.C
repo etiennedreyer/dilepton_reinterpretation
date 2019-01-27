@@ -2,9 +2,13 @@ vector<double> GetVectorFromTuple(TNtupleD*, TString, TString, bool clean = fals
 
 void AddColorPalette(TCanvas* can, TString title, double min, double max);
 
-int OverlayLimits()
+void OverlayLimits(std::string inFileStr="output/result_DRP_ll_exp.root",std::string outFileStr="output/overlayLimits_ll_exp.root")
 {
 gStyle->SetPalette(kRainBow);
+
+TString inFile = inFileStr;
+TString outFile = outFileStr;
+TString outPdf = outFile; outPdf.ReplaceAll(".root","");
 
 TFile* file = new TFile("output/result_DRP_ll_exp.root","read");
 TString tupleName = "reinterpretation";
@@ -27,7 +31,7 @@ double zMax = -999; //ee
 
 double epsilon = 0.0001;
 
-bool oneCanvas = true; //overlay all the plots on one canvas
+bool oneCanvas = false; //overlay all the plots on one canvas
 bool overlay = true; //overlay 1D graphs in zVar
 
 if(!file->Get(tupleName)) return 0;
@@ -57,13 +61,12 @@ if(zMax<-900 && zVar!="") zMax = zVar_unique[zVar_unique.size()-1];
 gStyle->SetNumberContours(frameVar_unique.size()-1);
 
 TCanvas* canvas = new TCanvas("can","can",800,600);
+canvas->SetRightMargin(0.2);
 TMultiGraph* mg = new TMultiGraph("mg_plot4D","mg_plot4D");
 
 for(int t=0; t<frameVar_unique.size(); t+=frameStep)
 {
     if(!oneCanvas && canvas!=NULL) canvas->Clear();
-
-    gPad->SetLogy(false);
 
     TString frameCond = "(" + frameVar + ">" + TString::Format("%.6f",frameVar_unique[t]-epsilon) + ") && (" + frameVar + "<" + TString::Format("%.6f",frameVar_unique[t]+epsilon) + ")";
 
@@ -72,7 +75,7 @@ for(int t=0; t<frameVar_unique.size(); t+=frameStep)
     if(xVar!="" && yVar!="" && zVar!="" && overlay)
     {
         //TMultiGraph* mg = new TMultiGraph();
-        mg->SetTitle(yVar + " versus " + xVar + " for " + frameVar + " = " + TString::Format("%.4f",frameVar_unique[t]));
+        mg->SetTitle("");//yVar + " versus " + xVar + " for " + frameVar + " = " + TString::Format("%.4f",frameVar_unique[t]));
 
         for(int curve=0; curve<(int)zVar_unique.size(); curve++)
         {
@@ -96,9 +99,9 @@ for(int t=0; t<frameVar_unique.size(); t+=frameStep)
                 *mgDweller = TGraph(n,&xVec[0],&yVec[0]);
                 mgDweller->SetLineColor(gStyle->GetColorPalette(curve*gStyle->GetNumberOfColors()/zVar_unique.size()));
                 mgDweller->SetMarkerColor(gStyle->GetColorPalette(curve*gStyle->GetNumberOfColors()/zVar_unique.size()));
-                mgDweller->SetMarkerStyle(22);
+                mgDweller->SetMarkerStyle(20);
                 mgDweller->SetMarkerSize(0.7);
-                mg->Add((TGraph*)mgDweller->Clone(),"AP");
+                mg->Add((TGraph*)mgDweller->Clone(),"APL");
                 delete mgDweller;
             }
         }
@@ -106,7 +109,7 @@ for(int t=0; t<frameVar_unique.size(); t+=frameStep)
        mg->GetXaxis()->SetTitle(xVar);
        mg->GetXaxis()->SetLimits(xMin,xMax);
        mg->GetYaxis()->SetTitle(yVar);
-       mg->GetYaxis()->SetRangeUser(yMin,yMax);
+       mg->GetYaxis()->SetRange(TMath::Abs(yMin),yMax);
 
        if(!oneCanvas || t==0)
        {
@@ -114,26 +117,23 @@ for(int t=0; t<frameVar_unique.size(); t+=frameStep)
            AddColorPalette(canvas,zVar,zMin,zMax);
        }
 
+       gPad->SetLogy(true);
+
        mg->GetHistogram()->SetTitle(yVar + " versus " + xVar + " for " + frameVar + " = " + TString::Format("%.4f",frameVar_unique[t]));
 
        TString extension = t==0 ? ".pdf(" : t+frameStep>=frameVar_unique.size() ? ".pdf)" : ".pdf";
-       if(!oneCanvas) canvas->Print("plot4D"+extension,"pdf");
-       if(!oneCanvas) canvas->Print("plot4D.root","root");
+       if(!oneCanvas) canvas->Print(outPdf+extension,"pdf");
        //if(!oneCanvas) delete mg;
     }
 
 }
 
-/*
-if(oneCanvas)
-{
-    mg->Draw("A");
-    AddColorPalette(canvas,zVar,zMin,zMax);
-    canvas->Print("plot4D.root","root");
-}
-*/
+mg->Draw("A");
+AddColorPalette(canvas,zVar,zMin,zMax);
+canvas->Print(outFile,"root");
 
-return 0;
+exit(0);
+
 }
 
 vector<double> GetVectorFromTuple(TNtupleD* tuple, TString var, TString cond, bool clean)
