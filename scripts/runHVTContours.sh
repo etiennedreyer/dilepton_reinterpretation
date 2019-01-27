@@ -2,8 +2,8 @@ cmd="./build/MakeHVTPlane"
 #cmd="echo"
 
 #gl-gq plane
-xVar='gTl'
-yVar='gTq'
+xVar='gTq'
+yVar='gTl'
 
 #gf-gPhi plane
 #xVar='gPhi'
