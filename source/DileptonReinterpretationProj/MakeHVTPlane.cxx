@@ -312,7 +312,7 @@ TH2D* GetLimitsPlane(TH2D* widthPlane, double mass, TString channel, TString typ
 
     //Fetch the TGraph2D storing limit information
     TString mapName = "limitMap_" + channel + "_inclSyst_" + type;
-    TFile* mapFile = new TFile("data/LimitInterpolator.root","read");
+    TFile* mapFile = new TFile("output/LimitInterpolator.root","read");
     TGraph2D* map = (TGraph2D*)mapFile->Get(mapName);//->Clone();
 
     for(int yIndex=1; yIndex<=hist->GetNbinsY(); yIndex++)

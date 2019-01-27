@@ -25,7 +25,7 @@ void GetLimit(vector<double> mass, vector<double> width, vector<double> xsec, TS
 int main( int argc, char* argv[] )
 {
 
-    TString file    = "output/HVTPlane.root";
+    TString file    = "output/LimitInterpolator.root";
     TString path    = "output/result_DRP.root";
     TString channel = "ll";
     TString type    = "obs";
