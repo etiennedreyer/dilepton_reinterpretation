@@ -1,0 +1,6 @@
+root -b scripts/OverlayLimits.C\(\"output/result_DRP_ee_exp.root\",\"output/OverlayLimits_ee_exp.root\"\)
+root -b scripts/OverlayLimits.C\(\"output/result_DRP_ee_obs.root\",\"output/OverlayLimits_ee_obs.root\"\)
+root -b scripts/OverlayLimits.C\(\"output/result_DRP_mm_exp.root\",\"output/OverlayLimits_mm_exp.root\"\)
+root -b scripts/OverlayLimits.C\(\"output/result_DRP_mm_obs.root\",\"output/OverlayLimits_mm_obs.root\"\)
+root -b scripts/OverlayLimits.C\(\"output/result_DRP_ll_exp.root\",\"output/OverlayLimits_ll_exp.root\"\)
+root -b scripts/OverlayLimits.C\(\"output/result_DRP_ll_obs.root\",\"output/OverlayLimits_ll_obs.root\"\)

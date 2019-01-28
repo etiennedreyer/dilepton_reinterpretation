@@ -10,7 +10,7 @@ TString inFile = inFileStr;
 TString outFile = outFileStr;
 TString outPdf = outFile; outPdf.ReplaceAll(".root","");
 
-TFile* file = new TFile("output/result_DRP_ll_exp.root","read");
+TFile* file = new TFile(inFile,"read");
 TString tupleName = "reinterpretation";
 TString drawCond = "mass==mass";
 
@@ -19,19 +19,23 @@ TString xVar = "mass";
 TString yVar = "limit";
 TString zVar = "width";
 
+TString xTitle = "M_{Z'} [GeV]";
+TString yTitle = "#sigma BR [fb]";
+TString zTitle = "#Gamma / M_{Z'} [%]";
+
 double frameMin = -999;
 double frameMax = -999;
 int frameStep = 1;
-double xMin = -999;
-double xMax = -999;
-double yMin = -999;
-double yMax = -999;
+double xMin =  250;
+double xMax = 6000;
+double yMin = 1e-3;
+double yMax = 45;
 double zMin = -999; //ee
 double zMax = -999; //ee
 
 double epsilon = 0.0001;
 
-bool oneCanvas = false; //overlay all the plots on one canvas
+bool oneCanvas = true; //overlay all the plots on one canvas
 bool overlay = true; //overlay 1D graphs in zVar
 
 if(!file->Get(tupleName)) return 0;
@@ -101,36 +105,35 @@ for(int t=0; t<frameVar_unique.size(); t+=frameStep)
                 mgDweller->SetMarkerColor(gStyle->GetColorPalette(curve*gStyle->GetNumberOfColors()/zVar_unique.size()));
                 mgDweller->SetMarkerStyle(20);
                 mgDweller->SetMarkerSize(0.7);
-                mg->Add((TGraph*)mgDweller->Clone(),"APL");
+                mgDweller->Sort();
+                mg->Add((TGraph*)mgDweller->Clone(),"AL");
                 delete mgDweller;
             }
         }
 
-       mg->GetXaxis()->SetTitle(xVar);
+       mg->GetXaxis()->SetMoreLogLabels(true);
+       mg->GetXaxis()->SetTitle(xTitle);
        mg->GetXaxis()->SetLimits(xMin,xMax);
-       mg->GetYaxis()->SetTitle(yVar);
+       mg->GetYaxis()->SetTitle(yTitle);
        mg->GetYaxis()->SetRange(TMath::Abs(yMin),yMax);
+       mg->GetYaxis()->SetRangeUser(TMath::Abs(yMin),yMax);
 
-       if(!oneCanvas || t==0)
-       {
-           mg->Draw("A");
-           AddColorPalette(canvas,zVar,zMin,zMax);
-       }
-
+       gPad->SetLogx(true);
        gPad->SetLogy(true);
 
-       mg->GetHistogram()->SetTitle(yVar + " versus " + xVar + " for " + frameVar + " = " + TString::Format("%.4f",frameVar_unique[t]));
+       mg->GetHistogram()->SetTitle("");//yVar + " versus " + xVar + " for " + frameVar + " = " + TString::Format("%.4f",frameVar_unique[t]));
 
        TString extension = t==0 ? ".pdf(" : t+frameStep>=frameVar_unique.size() ? ".pdf)" : ".pdf";
-       if(!oneCanvas) canvas->Print(outPdf+extension,"pdf");
+       //if(!oneCanvas) canvas->Print(outPdf+extension,"pdf");
        //if(!oneCanvas) delete mg;
     }
 
 }
 
 mg->Draw("A");
-AddColorPalette(canvas,zVar,zMin,zMax);
+AddColorPalette(canvas,zTitle,zMin,zMax);
 canvas->Print(outFile,"root");
+canvas->Print(outPdf+".pdf","pdf");
 
 exit(0);
 
