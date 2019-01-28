@@ -3,6 +3,22 @@ import os
 script="scripts/runLimitInterpolator.sh"
 channels=["ee","mm","ll"]
 limitTypes=["exp","obs"]
+windows=["1","2","3"]
+massStep={
+          "1" : 5,
+          "2" : 10,
+          "3" : 20,
+         }
+massMin={
+          "1" : 250,
+          "2" : 750,
+          "3" : 3000,
+        }
+massMax={
+          "1" : 750,
+          "2" : 2000,
+          "3" : 6000,
+        }
 #masses=["3000","4000","5000"]
 #widths=["0.5","1","1.5","2.","2.5","3.","3.5","4.","4.5","5","5.5","6","6.5","7","7.5","8","8.5","9","9.5","10"]
 xsec="0."
@@ -13,13 +29,22 @@ f=open(script,"w+")
 for channel in channels:
     for limitType in limitTypes:
 
-        f.write("\n./build/LimitInterpolator \\\n")
-        f.write("-channel %s -type %s \\\n" % (channel,limitType))
-        f.write("-path output/result_DRP_%s_%s.root \\\n" % (channel,limitType))
+        hadd="hadd -f output/result_DRP_%s_%s.root " % (channel,limitType)
 
-        for mass in range(1000,5000,50):
-            for width in range(5,101,5):
+        for window in windows:
 
-                f.write("-mass %s -width %s -xsec %s \\\n" % (mass, width/10., xsec))
+            path="output/result_DRP_%s_%s_%s_%s.root" % (channel,limitType,massMin[window],massMax[window])
+            hadd = hadd + " " + path
+
+	    f.write("\n./build/LimitInterpolator \\\n")
+	    f.write("-channel %s -type %s \\\n" % (channel,limitType))
+	    f.write("-path %s \\\n" % path)
+
+	    for mass in range(massMin[window],massMax[window],massStep[window]):
+		for width in range(5,101,5):
+
+		    f.write("-mass %s -width %s -xsec %s \\\n" % (mass, width/10., xsec))
+
+        f.write("\n%s \n" % hadd)
 
 os.system("echo \"source %s\"" % script)
