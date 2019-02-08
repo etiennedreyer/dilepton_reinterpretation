@@ -105,6 +105,7 @@ for(int t=0; t<frameVar_unique.size(); t+=frameStep)
                 mgDweller->SetMarkerColor(gStyle->GetColorPalette(curve*gStyle->GetNumberOfColors()/zVar_unique.size()));
                 mgDweller->SetMarkerStyle(20);
                 mgDweller->SetMarkerSize(0.7);
+                mgDweller->SetLineStyle(inFile.Contains("exp") ? 2 : 1);
                 mgDweller->Sort();
                 mg->Add((TGraph*)mgDweller->Clone(),"AL");
                 delete mgDweller;
