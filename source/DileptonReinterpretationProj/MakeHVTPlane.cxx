@@ -94,8 +94,8 @@ int main( int argc, char* argv[] )
         hist2->Divide(xsecLimitsPlane);
     }
 
-    zMin = zMin > 0 ? zMin : limit<0 ? 1e-4 : limit*(1. - TMath::Exp(-0.1*(mass/1000.)));
-    zMax = zMax > 0 ? zMax : limit<0 ? 1e6  : limit*(1. + TMath::Exp(-0.1*(mass/1000.)));
+    zMin = zMin > 0 ? zMin : limit<0 ? 1e-4 : 0.001;//limit*(1. - TMath::Exp(-0.001*(mass/1000.)));
+    zMax = zMax > 0 ? zMax : limit<0 ? 1e6  : 2.7;//limit*(1. + TMath::Exp(-0.001*(mass/1000.)));
 
     hist2->SetMinimum(zMin);
     hist2->SetMaximum(zMax);
@@ -226,7 +226,7 @@ TH2D* DrawTuple(TNtupleD* tuple, TString xVar, TString yVar, TString zVar, doubl
 
     hist2->GetXaxis()->SetTitle(xVar == "gTl" ? "lepton coupling g_{l}" : xVar == "gTq" ? "quark coupling g_{q}" : xVar == "gPhi" ? "Higgs and vector boson coupling g_{H}" : xVar);
     hist2->GetYaxis()->SetTitle(yVar == "gTq" ? "quark coupling g_{q}"  : is_gf_gPhi_plane ? "Fermion coupling g_{f}" : yVar == "gTl" ? "lepton coupling g_{l}" : yVar);
-    hist2->GetZaxis()->SetTitle(zVar.Contains("n_") ? "#sigma BR [fb]" : zVar.Contains("width") ? "#Gamma/M_{Z'} [%]" : zVar);
+    hist2->GetZaxis()->SetTitle(zVar.Contains("n_") ? "#sigma BR [fb]" : zVar.Contains("width") || (zVar.Contains("100")&&zVar.Contains("massMin")&&zVar.Contains("poleMass")) ? "#Gamma/M_{Z'} [%]" : zVar);
 
     hist2->FillN(n,tuple->GetV1(),tuple->GetV2(),tuple->GetV3());
 

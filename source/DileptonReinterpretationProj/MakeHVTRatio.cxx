@@ -43,8 +43,19 @@ int main( int argc, char* argv[] )
     tFileNew->Close();
 
     TFile* tFileOld = new TFile(fileOld,"read");
-    TObjArray* arrayOld = (TObjArray*)tFileOld->Get("accepCrossSec");
-    TH2D* histOld = (TH2D*)arrayOld->FindObject(nameOld)->Clone();
+
+    TH2D* histOld = 0;
+
+    if(nameOld.Contains("accepCrossSec_"))
+    {
+        TObjArray* arrayOld = (TObjArray*)tFileOld->Get("accepCrossSec");
+        histOld = (TH2D*)arrayOld->FindObject(nameOld)->Clone();
+    }
+    else
+    {
+        histOld = (TH2D*)tFileOld->Get(nameOld)->Clone();
+    }
+
     histOld->SetDirectory(0);
     tFileOld->Close();
     
