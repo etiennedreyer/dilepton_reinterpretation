@@ -6,6 +6,8 @@ indir="output/"
 outdir="output/"
 basename="merged_HVT_el_result_nokFactor_doWidthMatching"
 #basename="merged_HVT_el_result_nokFactor"
+#basename="merged_HVT_el_result_doWidthMatching"
+#basename="merged_HVT_el_result"
 planes={"gTl_gPhi","gTl_gTq"}
 masses=["3000","4000","5000"]
 channels=["ee","mm","ll"]
@@ -20,7 +22,7 @@ limitlabel={
             "exp": "Expected",
            }
 titlex={
-        "gTl_gPhi": "Higgs and vector boson coupling g_{H}",
+        "gTl_gPhi": "Higgs and vector boson coupling g_{h}",
         "gTl_gTq": "Quark coupling g_{q}",
        }
 titley={
@@ -82,6 +84,12 @@ for channel in channels:
                 #f.write("title: %s\n" % (title[mass]))
                 f.write("titlex: %s\n" % (titlex[plane]))
                 f.write("titley: %s\n" % (titley[plane]))
+                f.write("titlesizex: 0.05\n")
+                f.write("titlesizey: 0.05\n")
+                f.write("labelsizex: 0.045\n")
+                f.write("labelsizey: 0.045\n")
+                f.write("titleoffsetx: 1.4\n")
+                f.write("titleoffsety: 1.2\n")
                 f.write("minx: %s\n" % (minx[plane]))
                 f.write("maxx: %s\n" % (maxx[plane]))
                 f.write("miny: -1.\n")
@@ -95,11 +103,12 @@ for channel in channels:
                 f.write("atlasx: 0.19\n")
                 f.write("atlasy: 0.88\n")
 
-                f.write("legendminx:    %s\n" % ("0.22" if plane=="gTl_gTq" else "0.22"))
-                f.write("legendmaxx:    %s\n" % ("0.42" if plane=="gTl_gTq" else "0.70")) 
-                f.write("legendminy:    %s\n" % ("0.20" if plane=="gTl_gTq" else "0.17"))
-                f.write("legendmaxy:    %s\n" % ("0.35" if plane=="gTl_gTq" else "0.27"))
+                f.write("legendminx:    %s\n" % ("0.18" if plane=="gTl_gTq" else "0.18"))
+                f.write("legendmaxx:    %s\n" % ("0.42" if plane=="gTl_gTq" else "0.75")) 
+                f.write("legendminy:    %s\n" % ("0.17" if plane=="gTl_gTq" else "0.17"))
+                f.write("legendmaxy:    %s\n" % ("0.33" if plane=="gTl_gTq" else "0.27"))
                 f.write("legendcolumns: %s\n" % ("1"    if plane=="gTl_gTq" else "3"))
+                f.write("legendmargin:  0.5\n")
 
 		f.write("latex:         #sqrt{s} = 13 TeV\n")
 		f.write("latexx:        0.19\n")
@@ -110,36 +119,11 @@ for channel in channels:
 		f.write("subsublatex:   %s\n" % limitlabel[limit])
 		f.write("subsublatexx:  0.77\n")
 		f.write("subsublatexy:  0.89\n")
-		f.write("subsubsubsublatex:   %s\n" % ("g_{H}= 0" if plane=="gTl_gTq" else ""))
+		f.write("subsubsubsublatex:   %s\n" % ("g_{h}= 0" if plane=="gTl_gTq" else ""))
 		f.write("subsubsubsublatexx:  0.77\n")
 		f.write("subsubsubsublatexy:  0.25\n")
                 f.write("subsubsubsubsublatex:   %s\n" % ("140 fb^{-1}" if plane=="gTl_gTq" else ", 140 fb^{-1}"))
                 f.write("subsubsubsubsublatexx:  %s\n" % ("0.19"        if plane=="gTl_gTq" else "0.35"))
                 f.write("subsubsubsubsublatexy:  %s\n" % ("0.76"        if plane=="gTl_gTq" else "0.82"))
-
-                #else if(plane=="gTl_gPhi")
-
-                #f.write("latex:         #sqrt{s} = 13 TeV\n")
-                #f.write("latexx:        0.2\n")
-                #f.write("latexy:        0.79\n")
-                #f.write("sublatex:      Z'_{HVT}#rightarrow %s\n" % (channellabel[channel]))
-                #f.write("sublatexx:     0.2\n")
-                #f.write("sublatexy:     0.63\n")
-                #f.write("subsublatex:   %s\n" % limitlabel[limit])
-                #f.write("subsublatexx:  0.77\n")
-                #f.write("subsublatexy:  0.87\n")
-                #f.write("subsubsublatex:   140 #f.^{-1}\n")
-                #f.write("subsubsublatexx:  0.2\n")
-                #f.write("subsubsublatexy:  0.71\n")
-                #f.write("subsubsubsublatex:   %s\n" % "g_{H}=0" i#f.plane=="gTl_gTq" else "")
-                #f.write("subsubsubsublatexx:  0.2\n")
-                #f.write("subsubsubsublatexy:  0.55\n")
-
-                #f.write("subsubsublatex:   A\n")
-                #f.write("subsubsublatexx:  %s\n" % modelAx[plane])
-                #f.write("subsubsublatexy:  %s\n" % modelAy[plane])
-                #f.write("subsubsubsublatex:   B\n")
-                #f.write("subsubsubsublatexx:  %s\n" % modelBx[plane])
-                #f.write("subsubsubsublatexy:  %s\n" % modelBy[plane])
-                                        
+                                       
                 f.close()
