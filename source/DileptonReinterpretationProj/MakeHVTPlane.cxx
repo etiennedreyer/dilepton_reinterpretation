@@ -124,6 +124,7 @@ int main( int argc, char* argv[] )
 
     TCanvas* canvas = new TCanvas("can","can",800,600);
     canvas->cd();
+    canvas->SetRightMargin(0.2);
     TMultiGraph* mg = new TMultiGraph("mg","mg");
 
     if(!doContour)
@@ -152,9 +153,15 @@ int main( int argc, char* argv[] )
 
             curv = (TGraph*)contLevel->First();
 
-            if(TMath::Abs(hist2->GetContourLevel(i) - limit) < delta)
+            if(zVar.Contains("n_") && TMath::Abs(hist2->GetContourLevel(i) - limit) < delta)
             {
                 delta = TMath::Abs(hist2->GetContourLevel(i) - limit);
+                winner=i;
+                closest.clear();
+            }
+            else if(zVar.Contains("poleMass") && TMath::Abs(hist2->GetContourLevel(i) - width) < delta)
+            {
+                delta = TMath::Abs(hist2->GetContourLevel(i) - width);
                 winner=i;
                 closest.clear();
             }
