@@ -122,7 +122,7 @@ for channel in channels:
 		f.write("subsubsubsublatex:   %s\n" % ("g_{h}= 0" if plane=="gTl_gTq" else ""))
 		f.write("subsubsubsublatexx:  0.77\n")
 		f.write("subsubsubsublatexy:  0.25\n")
-                f.write("subsubsubsubsublatex:   %s\n" % ("140 fb^{-1}" if plane=="gTl_gTq" else ", 140 fb^{-1}"))
+                f.write("subsubsubsubsublatex:   %s\n" % ("139 fb^{-1}" if plane=="gTl_gTq" else ", 139 fb^{-1}"))
                 f.write("subsubsubsubsublatexx:  %s\n" % ("0.19"        if plane=="gTl_gTq" else "0.35"))
                 f.write("subsubsubsubsublatexy:  %s\n" % ("0.76"        if plane=="gTl_gTq" else "0.82"))
                                        
