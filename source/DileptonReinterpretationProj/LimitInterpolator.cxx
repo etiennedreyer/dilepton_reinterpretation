@@ -85,8 +85,16 @@ void Initialize(TString file)
 
             for(int widthIndex=0; widthIndex<widths.size(); widthIndex++)
             {
-                TFile* file = new TFile(paths[pathIndex],"read");
-                TGraphAsymmErrors* gr = (TGraphAsymmErrors*)file->Get(types[typeIndex]+"Limit_"+TString::Format("%.6f",widths[widthIndex]))->Clone();
+                TString widthString = TString::Format("%.6f",widths[widthIndex]);
+
+                TString actualFile = paths[pathIndex];
+
+                if     (widthString=="0.000100" || widthString=="3.000000" || widthString=="10.000000") actualFile.ReplaceAll("inclSyst.root","inclSyst_1.root");
+                else if(widthString=="0.500000" || widthString=="1.200000" || widthString=="6.000000" ) actualFile.ReplaceAll("inclSyst.root","inclSyst_2.root");
+
+                TFile* file = new TFile(actualFile,"read");
+
+                TGraphAsymmErrors* gr = (TGraphAsymmErrors*)file->Get(types[typeIndex]+"Limit_"+widthString)->Clone();
 
                 for (int xIndex=0; xIndex<(int)gr->GetN(); xIndex++)
                 {
