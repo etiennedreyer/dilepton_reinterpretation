@@ -48,7 +48,7 @@ int main( int argc, char* argv[] )
     if(mass.size()==0)    mass    = {4000.};
     if(width.size()==0)   width   = {3.0};
     if(xsec.size()==0)    xsec    = {-1.};
-
+    
     Initialize(file);
 
     vector<int> sizes = {(int)mass.size(),(int)width.size(),(int)xsec.size()};
@@ -63,9 +63,24 @@ void Initialize(TString file)
 {
     TFile* outFile = new TFile(file,"update");
 
-    vector<TString> paths = {"data/limitCurves_ee_inclSyst.root","data/limitCurves_mm_inclSyst.root","data/limitCurves_ll_inclSyst.root"};
-    vector<TString> types = {"obs","exp"};
-    vector<double> widths = {0.0001,0.5,1.2,3.0,6.0,10.0};
+    bool isWp = file.Contains("Wp");
+
+    vector<TString> paths;
+    vector<TString> types;
+    vector<double> widths;
+
+    if(!isWp)
+    {
+        paths  = {"data/limitCurves_ee_inclSyst.root","data/limitCurves_mm_inclSyst.root","data/limitCurves_ll_inclSyst.root"};
+        types  = {"obs","exp"};
+        widths = {0.0001,0.5,1.2,3.0,6.0,10.0};
+    }
+    else
+    {
+        paths  = {"data/wprimeGenericLimits.root"};
+        types  = {"observed","expected"};
+        widths = {1,2,5,10,15};
+    }
 
     TNtupleD* limitTuple = new TNtupleD("limitTuple","limitTuple","mass:width:limit:channel:type");
     //exp=0, obs=1, ee=0, mm=1, ll=2
@@ -75,21 +90,23 @@ void Initialize(TString file)
 
     for(int pathIndex=0; pathIndex<paths.size(); pathIndex++)
     {
+        int channelIndex = !isWp ? pathIndex : 2;
+
         for(int typeIndex=0; typeIndex<types.size(); typeIndex++)
         {
             TString pathShort = paths[pathIndex];
             pathShort.ReplaceAll("data/","").ReplaceAll(".root","").ReplaceAll("limitCurves_","limitMap_");
-            TString mpName = pathShort+"_"+types[typeIndex];
+            TString mpName = !isWp ? pathShort+"_"+types[typeIndex] : types[typeIndex]=="observed" ? "limitMap_ll_inclSyst_obs" : "limitMap_ll_inclSyst_exp";
 
-            if(outFile->Get(mpName)) continue;
+            if(outFile->Get(mpName) && outFile->Get("limitTuple")) return;
 
             for(int widthIndex=0; widthIndex<widths.size(); widthIndex++)
             {
-                TString widthString = TString::Format("%.6f",widths[widthIndex]);
+                TString widthString = !isWp ? TString::Format("%.6f",widths[widthIndex]) : "width" + TString::Format("%.0f",widths[widthIndex]);
 
                 TString actualFile = paths[pathIndex];
 
-                if     (widthString=="0.000100" || widthString=="3.000000" || widthString=="10.000000") actualFile.ReplaceAll("inclSyst.root","inclSyst_1.root");
+                if(widthString=="0.000100" || widthString=="3.000000" || widthString=="10.000000") actualFile.ReplaceAll("inclSyst.root","inclSyst_1.root");
                 else if(widthString=="0.500000" || widthString=="1.200000" || widthString=="6.000000" ) actualFile.ReplaceAll("inclSyst.root","inclSyst_2.root");
 
                 TFile* file = new TFile(actualFile,"read");
@@ -98,14 +115,15 @@ void Initialize(TString file)
 
                 for (int xIndex=0; xIndex<(int)gr->GetN(); xIndex++)
                 {
-                    limitTuple->Fill(gr->GetX()[xIndex], widths[widthIndex], gr->GetY()[xIndex], 1.*pathIndex, 1.*typeIndex);
+                    double poleMass = !isWp ? gr->GetX()[xIndex] : gr->GetX()[xIndex]*1000.;
+                    limitTuple->Fill(poleMass, widths[widthIndex], gr->GetY()[xIndex], 1.*channelIndex, 1.*typeIndex);
                 }
             }
 
-            int n = limitTuple->Draw("mass:width:limit","channel=="+TString::Itoa(pathIndex,10)+" && type=="+TString::Itoa(typeIndex,10),"goff");
+            int n = limitTuple->Draw("mass:width:limit","channel=="+TString::Itoa(channelIndex,10)+" && type=="+TString::Itoa(typeIndex,10),"goff");
             if(n==0) cout << "empty!" << endl;
 
-            cout << "limitTuple->Draw(\"mass:width:limit\",\"channel=="+TString::Itoa(pathIndex,10)+" && type=="+TString::Itoa(typeIndex,10)+"\",\"goff\") = " << n << endl;
+            cout << "limitTuple->Draw(\"mass:width:limit\",\"channel=="+TString::Itoa(channelIndex,10)+" && type=="+TString::Itoa(typeIndex,10)+"\",\"goff\") = " << n << endl;
 
             TGraph2D* mp = new TGraph2D(n,limitTuple->GetV1(),limitTuple->GetV2(),limitTuple->GetV3());
             mp->SetName(mpName);
@@ -138,7 +156,7 @@ void GetLimit(vector<double> mass, vector<double> width, vector<double> xsec, TS
 
     if(!map)
     {
-        cout << "ERROR: Could not find the map " << mapName << " in data/LimitInterpolator.root !" << endl;
+        cout << "ERROR: Could not find the map " << mapName << " in " << file << " !" << endl;
         return;
     }
 
