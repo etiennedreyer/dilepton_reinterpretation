@@ -48,7 +48,9 @@ int main( int argc, char* argv[] )
     if(mass.size()==0)    mass    = {4000.};
     if(width.size()==0)   width   = {3.0};
     if(xsec.size()==0)    xsec    = {-1.};
-    
+
+    if(channel=="lnu" && file=="output/LimitInterpolator.root") file = "output/LimitInterpolator_Wp.root";
+
     Initialize(file);
 
     vector<int> sizes = {(int)mass.size(),(int)width.size(),(int)xsec.size()};
@@ -63,11 +65,11 @@ void Initialize(TString file)
 {
     TFile* outFile = new TFile(file,"update");
 
-    bool isWp = file.Contains("Wp");
+    bool isWp = file.Contains("Wp") || file.Contains("lnu"); //decide whether these are W' or Z' inputs
 
     vector<TString> paths;
     vector<TString> types;
-    vector<double> widths;
+    vector<double> widths; //In percent of the pole mass!
 
     if(!isWp)
     {
@@ -77,26 +79,25 @@ void Initialize(TString file)
     }
     else
     {
-        paths  = {"data/wprimeGenericLimits.root"};
+        paths  = {"data/limitCurves_lnu_inclSyst.root"};
         types  = {"observed","expected"};
         widths = {1,2,5,10,15};
     }
 
     TNtupleD* limitTuple = new TNtupleD("limitTuple","limitTuple","mass:width:limit:channel:type");
-    //exp=0, obs=1, ee=0, mm=1, ll=2
 
     TObjArray* limitMaps = new TObjArray();
     limitMaps->SetName("limitMaps");
 
     for(int pathIndex=0; pathIndex<paths.size(); pathIndex++)
     {
-        int channelIndex = !isWp ? pathIndex : 2;
+        int channelIndex = !isWp ? pathIndex : 3;
 
         for(int typeIndex=0; typeIndex<types.size(); typeIndex++)
         {
             TString pathShort = paths[pathIndex];
             pathShort.ReplaceAll("data/","").ReplaceAll(".root","").ReplaceAll("limitCurves_","limitMap_");
-            TString mpName = !isWp ? pathShort+"_"+types[typeIndex] : types[typeIndex]=="observed" ? "limitMap_ll_inclSyst_obs" : "limitMap_ll_inclSyst_exp";
+            TString mpName = !isWp ? pathShort+"_"+types[typeIndex] : types[typeIndex]=="observed" ? "limitMap_lnu_inclSyst_obs" : "limitMap_lnu_inclSyst_exp";
 
             if(outFile->Get(mpName) && outFile->Get("limitTuple")) return;
 
@@ -115,8 +116,9 @@ void Initialize(TString file)
 
                 for (int xIndex=0; xIndex<(int)gr->GetN(); xIndex++)
                 {
-                    double poleMass = !isWp ? gr->GetX()[xIndex] : gr->GetX()[xIndex]*1000.;
-                    limitTuple->Fill(poleMass, widths[widthIndex], gr->GetY()[xIndex], 1.*channelIndex, 1.*typeIndex);
+                    double poleMass = !isWp ? gr->GetX()[xIndex] : gr->GetX()[xIndex]*1000.; //In GeV!
+                    double limit    = !isWp ? gr->GetY()[xIndex] : gr->GetY()[xIndex]*1000.; //In fb!
+                    limitTuple->Fill(poleMass, widths[widthIndex], limit, 1.*channelIndex, 1.*typeIndex);
                 }
             }
 
@@ -154,6 +156,10 @@ void GetLimit(vector<double> mass, vector<double> width, vector<double> xsec, TS
     TNtupleD* result = new TNtupleD("reinterpretation","reinterpretation","mass:width:xsec:limit:excluded:channel:type");
     result->SetDirectory(0);
 
+    //All you want to know about the interpolated limit stored as doubles in the outFile/reinterpretation ntuple, with the following scheme for non-numeric branches:
+    //type:    {exp=0, obs=1}
+    //channel: {ee=0, mm=1, ll=2, lnu=3}
+
     if(!map)
     {
         cout << "ERROR: Could not find the map " << mapName << " in " << file << " !" << endl;
@@ -164,7 +170,7 @@ void GetLimit(vector<double> mass, vector<double> width, vector<double> xsec, TS
     {
         double limit = map->Interpolate(mass[i],width[i]);
         cout << "The " << type << " limit in the " << channel << " channel at " << mass[i] << "GeV and " << width[i] << "\% width is " << limit << "fb" << endl;
-        result->Fill(mass[i],width[i],xsec[i],limit, xsec[i] > limit ? 1. : 0., channel == "ee" ? 0. : channel == "mm" ? 1. : channel == "ll" ? 2. : -1., type == "exp" ? 0. : type == "obs" ? 1. : -1.);
+        result->Fill(mass[i],width[i],xsec[i],limit, xsec[i] > limit ? 1. : 0., channel == "ee" ? 0. : channel == "mm" ? 1. : channel == "ll" ? 2. : channel == "lnu" ? 3. : -1., type == "exp" ? 0. : type == "obs" ? 1. : -1.);
     }
         
     mapFile->Close();

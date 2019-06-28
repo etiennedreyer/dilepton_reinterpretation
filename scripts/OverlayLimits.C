@@ -10,6 +10,8 @@ TString inFile = inFileStr;
 TString outFile = outFileStr;
 TString outPdf = outFile; outPdf.ReplaceAll(".root","");
 
+bool isWp = inFile.Contains("lnu"); //decide whether these are W' or Z' inputs
+
 TFile* file = new TFile(inFile,"read");
 TString tupleName = "reinterpretation";
 TString drawCond = "mass==mass";
@@ -26,10 +28,10 @@ TString zTitle = "#Gamma / M_{Z'} [%]";
 double frameMin = -999;
 double frameMax = -999;
 int frameStep = 1;
-double xMin =  250;
-double xMax = 6000;
-double yMin = 1e-3;
-double yMax = 45;
+double xMin = isWp ? 0     : 250;
+double xMax = isWp ? 7000  : 6000;
+double yMin = isWp ? 1e-2  : 1e-3 ;
+double yMax = isWp ? 2000. : 45;
 double zMin = -999; //ee
 double zMax = -999; //ee
 
@@ -119,7 +121,7 @@ for(int t=0; t<frameVar_unique.size(); t+=frameStep)
        mg->GetYaxis()->SetRange(TMath::Abs(yMin),yMax);
        mg->GetYaxis()->SetRangeUser(TMath::Abs(yMin),yMax);
 
-       gPad->SetLogx(true);
+       gPad->SetLogx(!isWp ? true : false);
        gPad->SetLogy(true);
 
        mg->GetHistogram()->SetTitle("");//yVar + " versus " + xVar + " for " + frameVar + " = " + TString::Format("%.4f",frameVar_unique[t]));
