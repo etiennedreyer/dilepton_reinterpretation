@@ -18,7 +18,7 @@
 
 using namespace std;
 
-TH2D* DrawTuple(TNtupleD* tuple, TString xVar, TString yVar, TString zVar, double mass, TString cond="");
+TH2D* DrawTuple(TNtupleD* tuple, TString xVar, TString yVar, TString zVar, double mass, TString cond="", bool isWp=false);
 void AddColorPalette(TCanvas* can, TString title, double min, double max);
 void PatchUp(TH2D* hist);
 TGraph* InvertMe(TGraph* graph, bool invertx, bool inverty);
@@ -66,6 +66,8 @@ int main( int argc, char* argv[] )
     if(options.Contains("doWidthMatching") || width > 0.) limit = 1.;
     bool doContour = limit > 0. || width > 0.;
 
+    bool isWp = (channel == "lnu"); //decide whether these are W' or Z' inputs
+
     gStyle->SetPalette(kRainBow);
     gStyle->SetOptStat(kFALSE);
 
@@ -73,7 +75,7 @@ int main( int argc, char* argv[] )
     if(!tFile) return 0;
     if(!tFile->Get(name)) return 0;
     TNtupleD* tuple = (TNtupleD*)tFile->Get(name)->Clone();
-    TH2D* hist2 = DrawTuple(tuple, xVar, yVar, zVar, mass, cond);
+    TH2D* hist2 = DrawTuple(tuple, xVar, yVar, zVar, mass, cond, isWp);
 
     TH2D* xsecLimitsPlane = 0;
     if(doContour && zVar.Contains("n_"))
@@ -81,15 +83,15 @@ int main( int argc, char* argv[] )
         if(options.Contains("doWidthMatching"))
         {
             TString widthVar = file=="data/merged_HVT_el_result.root" ? "100*((poleMass - massMin)/2.)/poleMass" : "100*width/poleMass";
-            xsecLimitsPlane = GetLimitsPlane(DrawTuple(tuple, xVar, yVar, widthVar, mass, cond), mass, channel, type);
+            xsecLimitsPlane = GetLimitsPlane(DrawTuple(tuple, xVar, yVar, widthVar, mass, cond, isWp), mass, channel, type);
         }
         else if(width > 0)
         {
-            xsecLimitsPlane = GetLimitsPlane(DrawTuple(tuple, xVar, yVar, TString::Format("%.2f",width)+"*poleMass/poleMass", mass, cond), mass, channel, type);
+            xsecLimitsPlane = GetLimitsPlane(DrawTuple(tuple, xVar, yVar, TString::Format("%.2f",width)+"*poleMass/poleMass", mass, cond, isWp), mass, channel, type);
         }
         else if(limit > 0)
         {
-            xsecLimitsPlane = GetLimitsPlane(DrawTuple(tuple, xVar, yVar, TString::Format("%.2f",width)+"*poleMass/poleMass", mass, cond), mass, channel, type, limit);
+            xsecLimitsPlane = GetLimitsPlane(DrawTuple(tuple, xVar, yVar, TString::Format("%.2f",width)+"*poleMass/poleMass", mass, cond, isWp), mass, channel, type, limit);
         }
         hist2->Divide(xsecLimitsPlane);
     }
@@ -212,24 +214,27 @@ int main( int argc, char* argv[] )
     return 0;
 }
 
-TH2D* DrawTuple(TNtupleD* tuple, TString xVar, TString yVar, TString zVar, double mass, TString cond)
+TH2D* DrawTuple(TNtupleD* tuple, TString xVar, TString yVar, TString zVar, double mass, TString cond, bool isWp)
 {
-    bool is_gTl_gTq_plane = xVar=="gTq" && yVar=="gTl" || xVar=="gTl" && yVar=="gTq";
+    bool is_gTl_gTq_plane = (xVar=="gTq" && yVar=="gTl") || (xVar=="gTl" && yVar=="gTq");
     bool is_gf_gPhi_plane = xVar=="gPhi";
 
     TString massCond  = "(poleMass==" + TString::Format("%0.2f",mass) + ")";
     if(cond=="") cond = is_gTl_gTq_plane ? massCond + " && gPhi<0.0001 && gPhi>-0.0001": is_gf_gPhi_plane ?  massCond + " && TMath::Abs(gTq-gTl)<0.000001"  : "";
 
-    double xMin = is_gTl_gTq_plane ? -0.005 : is_gf_gPhi_plane ? -0.015 : 0.;
-    double xMax = is_gTl_gTq_plane ?  1.005 : is_gf_gPhi_plane ?  3.015 : 10.;
+    double xMin = isWp && is_gf_gPhi_plane ? -0.005 : is_gTl_gTq_plane ? -0.005 : is_gf_gPhi_plane ? -0.015 : 0.;
+    double xMax = isWp && is_gf_gPhi_plane ? 3.005 : is_gTl_gTq_plane ?  1.005 : is_gf_gPhi_plane ?  3.015 : 10.;
     double yMin = -0.005;
     double yMax =  1.005;
+
+    int xBins = isWp && is_gf_gPhi_plane ? 301 : 101;
+    int yBins = 101;
 
     //Draw ntuple
     int n = tuple->Draw(xVar+":"+yVar+":"+zVar, cond, "goff");
     if(n==0) cout << "empty!" << endl;
 
-    TH2D* hist2 = new TH2D("hist2","hist2",101,xMin,xMax,101,yMin,yMax);
+    TH2D* hist2 = new TH2D("hist2","hist2",xBins,xMin,xMax,yBins,yMin,yMax);
 
     hist2->GetXaxis()->SetTitle(xVar == "gTl" ? "lepton coupling g_{l}" : xVar == "gTq" ? "quark coupling g_{q}" : xVar == "gPhi" ? "Higgs and vector boson coupling g_{H}" : xVar);
     hist2->GetYaxis()->SetTitle(yVar == "gTq" ? "quark coupling g_{q}"  : is_gf_gPhi_plane ? "Fermion coupling g_{f}" : yVar == "gTl" ? "lepton coupling g_{l}" : yVar);
@@ -258,7 +263,7 @@ void AddColorPalette(TCanvas* can, TString title, double min, double max)
 
 void PatchUp(TH2D* hist)
 {
-    double thresh = 1e-8;
+    double thresh = 1e-12;
 
     for(int yIndex=1; yIndex<=hist->GetNbinsY(); yIndex++)
     {
@@ -267,7 +272,7 @@ void PatchUp(TH2D* hist)
             int thisBin = hist->GetBin(xIndex,yIndex);
             if(hist->GetBinContent(thisBin) < thresh)
             {
-                //cout << "Offender at row " << xIndex << " and column " << yIndex << endl;
+                cout << "Offender at row " << xIndex << " and column " << yIndex << endl;
                 //hist->SetBinContent(thisBin,hist->Interpolate(hist->GetXaxis()->GetBinCenter(xIndex),hist->GetYaxis()->GetBinCenter(yIndex)));
 
                 double mean = 0;
@@ -331,9 +336,11 @@ TH2D* GetLimitsPlane(TH2D* widthPlane, double mass, TString channel, TString typ
     double max = -1.;
 
     //Fetch the TGraph2D storing limit information
+    TString interpName = channel == "lnu" ? "data/LimitInterpolator_Wp.root" : "data/LimitInterpolator.root";
     TString mapName = "limitMap_" + channel + "_inclSyst_" + type;
-    TFile* mapFile = new TFile("output/LimitInterpolator.root","read");
+    TFile* mapFile = new TFile(interpName,"read");
     TGraph2D* map = (TGraph2D*)mapFile->Get(mapName);//->Clone();
+    if(!map) cout << "ERROR! the map " << mapName << " doesn't exist!" << endl;
 
     for(int yIndex=1; yIndex<=hist->GetNbinsY(); yIndex++)
     {
@@ -343,8 +350,20 @@ TH2D* GetLimitsPlane(TH2D* widthPlane, double mass, TString channel, TString typ
 
             double width = widthPlane->GetBinContent(thisBin);
             double limit = overrideLimit > 0 ? overrideLimit : map->Interpolate(mass,width);
-            //cout << "The " << type << " limit in the " << channel << " channel " << mass << "GeV and " << width << "\% width is " << limit << "fb" << endl;
-            if(limit<min) min = limit;
+
+            if((limit-0.)<0.00000001)
+            {
+                cout << "ERROR: width " << width << " outside interpolation range! Possible for Wp (channel==lnu)" << endl;
+                if(channel == "lnu" && width < 1.)
+                {
+                    cout << "Using smallest width (1%) available for limits in lnu channel..." << endl;
+                    limit = map->Interpolate(mass,1.);
+                }
+            }
+
+            cout << "The " << type << " limit in the " << channel << " channel " << mass << "GeV and " << width << "\% width is " << limit << "fb" << endl;
+
+            if(limit<min) min = limit/2.;
             if(limit>max) max = limit;
 
             hist->SetBinContent(thisBin,limit);
