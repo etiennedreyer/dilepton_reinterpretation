@@ -242,7 +242,7 @@ TH2D* DrawTuple(TNtupleD* tuple, TString xVar, TString yVar, TString zVar, doubl
 
     hist2->FillN(n,tuple->GetV1(),tuple->GetV2(),tuple->GetV3());
 
-    PatchUp(hist2);
+    //PatchUp(hist2);
 
     return hist2;
 }
@@ -336,7 +336,7 @@ TH2D* GetLimitsPlane(TH2D* widthPlane, double mass, TString channel, TString typ
     double max = -1.;
 
     //Fetch the TGraph2D storing limit information
-    TString interpName = channel == "lnu" ? "data/LimitInterpolator_Wp.root" : "data/LimitInterpolator.root";
+    TString interpName = channel == "lnu" ? "output/LimitInterpolator_Wp.root" : "output/LimitInterpolator.root";
     TString mapName = "limitMap_" + channel + "_inclSyst_" + type;
     TFile* mapFile = new TFile(interpName,"read");
     TGraph2D* map = (TGraph2D*)mapFile->Get(mapName);//->Clone();
