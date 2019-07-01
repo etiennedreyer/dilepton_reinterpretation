@@ -220,7 +220,9 @@ TH2D* DrawTuple(TNtupleD* tuple, TString xVar, TString yVar, TString zVar, doubl
     bool is_gf_gPhi_plane = xVar=="gPhi";
 
     TString massCond  = "(poleMass==" + TString::Format("%0.2f",mass) + ")";
-    if(cond=="") cond = is_gTl_gTq_plane ? massCond + " && gPhi<0.0001 && gPhi>-0.0001": is_gf_gPhi_plane ?  massCond + " && TMath::Abs(gTq-gTl)<0.000001"  : "";
+    TString  planeCond = is_gTl_gTq_plane ? "(gPhi<0.0001 && gPhi>-0.0001)" : is_gf_gPhi_plane ? "(TMath::Abs(gTq-gTl)<0.000001)" : "";
+    if(isWp) planeCond = is_gTl_gTq_plane ? "(plane==0)"                    : is_gf_gPhi_plane ? "(plane==1)"                     : "";
+    if(cond=="") cond = massCond + " && " + planeCond;
 
     double xMin = isWp && is_gf_gPhi_plane ? -0.005 : is_gTl_gTq_plane ? -0.005 : is_gf_gPhi_plane ? -0.015 : 0.;
     double xMax = isWp && is_gf_gPhi_plane ? 3.005 : is_gTl_gTq_plane ?  1.005 : is_gf_gPhi_plane ?  3.015 : 10.;
