@@ -31,7 +31,7 @@
 void convertWpInputs()
 {
     TFile* outfile = new TFile("data/coupling_enu_converted.root","recreate");
-    TNtupleD* tuple = new TNtupleD("resultsTuple","resultsTuple","poleMass:width:massMin:massMax:n_truth:n_acc:n_reco:acc:eff:gTq:gTl:gPhi");
+    TNtupleD* tuple = new TNtupleD("resultsTuple","resultsTuple","poleMass:width:massMin:massMax:n_truth:n_acc:n_reco:acc:eff:gTq:gTl:gPhi:plane");
 
     TFile* infile = new TFile("data/coupling_enu.root","read");
     if(!infile) cout << "It's not there!" << endl;
@@ -62,9 +62,9 @@ void convertWpInputs()
                     double gPhi  = plane==0 ? 0 : xsecHist->GetXaxis()->GetBinCenter(xIndex);
 
                     //if(plane==0 && TMath::Abs(gTl-gTq)<0.00001 ) continue;
-                    if(plane==1 && gPhi<0.0001 ) continue;
+                    //if(plane==1 && gPhi<0.0001 ) continue;
 
-		    vector<double> fill = {i*1000.,width,-1,-1,-1,xsec,-1,-1,-1,gTq,gTl,gPhi};
+		    vector<double> fill = {i*1000.,width,-1,-1,-1,xsec,-1,-1,-1,gTq,gTl,gPhi,1.*plane};
 
                     tuple->Fill(&fill[0]);
 		}

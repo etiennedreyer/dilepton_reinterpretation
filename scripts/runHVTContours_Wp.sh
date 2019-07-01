@@ -6,7 +6,6 @@ doWidthMatching="_doWidthMatching"
 
 for file in 'coupling_enu_converted'; do
     for mass in '3000' '4000' '5000'; do
-#        for channel in 'ee' 'mm' 'll'; do
         for channel in 'lnu'; do
             for type in 'exp' 'obs'; do
                 for plane in 'gTl_gTq' 'gTl_gPhi'; do
@@ -15,10 +14,12 @@ for file in 'coupling_enu_converted'; do
                     then
                         xVar='gTq'
                         yVar='gTl'
+                        plane='0'
                     elif [[ $plane == 'gTl_gPhi' ]]
                     then
                         xVar='gPhi'
                         yVar='gTl'
+                        plane='1'
                     fi
 
                     ${cmd} -file "data/${file}.root" \
@@ -31,6 +32,7 @@ for file in 'coupling_enu_converted'; do
                            ${doWidthMatching}
                            #-width 3.0 \
                            #-limit 0.1 \
+                           #-cond "plane==${plane}" \
                 done
             done
         done
