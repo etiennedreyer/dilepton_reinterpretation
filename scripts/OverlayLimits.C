@@ -1,9 +1,15 @@
+#include "AtlasStyle.C"
+#include "AtlasLabels.C"
+
 vector<double> GetVectorFromTuple(TNtupleD*, TString, TString, bool clean = false);
 
 void AddColorPalette(TCanvas* can, TString title, double min, double max);
 
 void OverlayLimits(std::string inFileStr="output/result_DRP_ll_exp.root",std::string outFileStr="output/overlayLimits_ll_exp.root")
 {
+
+SetAtlasStyle();
+
 gStyle->SetPalette(kRainBow);
 
 TString inFile = inFileStr;
@@ -21,16 +27,18 @@ TString xVar = "mass";
 TString yVar = "limit";
 TString zVar = "width";
 
-TString xTitle = "M_{Z'} [GeV]";
-TString yTitle = "#sigma BR [fb]";
-TString zTitle = "#Gamma / M_{Z'} [%]";
+TString mediatorLabel = inFile.Contains("lnu") ? "W'" : "Z'";
+
+TString xTitle = "m_{" + mediatorLabel + "} [GeV]";
+TString yTitle = "#sigma_{fid} BR [fb]";
+TString zTitle = "#Gamma / m_{" + mediatorLabel + "} [%]";
 
 double frameMin = -999;
 double frameMax = -999;
 int frameStep = 1;
 double xMin = isWp ? 0     : 250;
-double xMax = isWp ? 7000  : 6000;
-double yMin = isWp ? 1e-2  : 1e-3 ;
+double xMax = isWp ? 6000  : 6000;
+double yMin = isWp ? 1e-2  : 1e-2 ;
 double yMax = isWp ? 2000. : 45;
 double zMin = -999; //ee
 double zMax = -999; //ee
@@ -67,6 +75,7 @@ if(zMax<-900 && zVar!="") zMax = zVar_unique[zVar_unique.size()-1];
 gStyle->SetNumberContours(frameVar_unique.size()-1);
 
 TCanvas* canvas = new TCanvas("can","can",800,600);
+
 canvas->SetRightMargin(0.2);
 TMultiGraph* mg = new TMultiGraph("mg_plot4D","mg_plot4D");
 
@@ -135,6 +144,19 @@ for(int t=0; t<frameVar_unique.size(); t+=frameStep)
 
 mg->Draw("A");
 AddColorPalette(canvas,zTitle,zMin,zMax);
+
+ATLASLabel(0.2,0.87,"Internal");
+
+TLatex latex;
+latex.SetTextFont(42);
+latex.SetTextColor(1);
+latex.SetTextSize(0.045);
+
+TString channelLabel  = inFile.Contains("ll")  ? "ll" : inFile.Contains("ee") ? "ee" : inFile.Contains("mm") ? "#mu#mu" : inFile.Contains("lnu") ? "l#nu" : "";
+
+latex.DrawLatexNDC(0.5, 0.87, "#sqrt{s} = 13 TeV, 139 fb^{-1}");
+latex.DrawLatexNDC(0.67,0.79, mediatorLabel + "#rightarrow " + channelLabel);
+
 canvas->Print(outFile,"root");
 canvas->Print(outPdf+".pdf","pdf");
 
