@@ -188,7 +188,11 @@ int main( int argc, char* argv[] )
         for(int k=0; k<closest.size(); k++)
         {
             closest[k]->SetLineColor(kRed);
-            if(k==0) closest[k]->SetTitle(TString::Itoa(mass/1000,10) + " TeV");
+            if(k==0)
+            {
+                if((!options.Contains("doWidthMatching")) && width > 0) closest[k]->SetTitle(TString::Itoa(mass/1000,10) + " TeV, "+TString::Format("%.0f",width) + "%");
+                else closest[k]->SetTitle(TString::Itoa(mass/1000,10) + " TeV");
+            }
             else     closest[k]->SetTitle("");
             mg->Add(closest[k],"L");
             mg->Add(InvertMe(closest[k],true,false),"L");
