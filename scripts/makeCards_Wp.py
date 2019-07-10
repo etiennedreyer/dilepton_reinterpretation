@@ -136,7 +136,23 @@ for channel in channels:
                     f.write("tlinemaxx:    0.278\n")
                     f.write("tlinemaxy:    0.21\n")
                     f.write("tlinecolor:   4\n")
-                    f.write("tlinestyle:   %s\n" % linestyle[mass])
+                    f.write("tlinestyle:   %s\n" % linestyle["3000"])
                     f.write("tlinewidth:   3\n")
-                                       
+
+                    f.write("subtlineminx:    0.438\n")
+                    f.write("subtlineminy:    0.21\n")
+                    f.write("subtlinemaxx:    0.518\n")
+                    f.write("subtlinemaxy:    0.21\n")
+                    f.write("subtlinecolor:   4\n")
+                    f.write("subtlinestyle:   %s\n" % linestyle["4000"])
+                    f.write("subtlinewidth:   3\n")
+
+                    f.write("subsubtlineminx:    0.678\n")
+                    f.write("subsubtlineminy:    0.21\n")
+                    f.write("subsubtlinemaxx:    0.762\n")
+                    f.write("subsubtlinemaxy:    0.21\n")
+                    f.write("subsubtlinecolor:   4\n")
+                    f.write("subsubtlinestyle:   %s\n" % linestyle["5000"])
+                    f.write("subsubtlinewidth:   3\n")
+
                 f.close()
