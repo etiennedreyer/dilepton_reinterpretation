@@ -8,6 +8,7 @@ basename="merged_HVT_el_result_nokFactor_doWidthMatching"
 #basename="merged_HVT_el_result_nokFactor"
 #basename="merged_HVT_el_result_doWidthMatching"
 #basename="merged_HVT_el_result"
+doZpWpOverlay=False
 planes={"gTl_gPhi","gTl_gTq"}
 masses=["3000","4000","5000"]
 channels=["ee","mm","ll"]
@@ -96,7 +97,7 @@ for channel in channels:
                 f.write("maxy: 1.\n")
                 f.write("logy: 0\n")
                 f.write("logx: 0\n")
-                f.write("linecolor: %s\n" % linecolor[mass])
+                f.write("linecolor: %s\n" % (doZpWpOverlay ? "4" : linecolor[mass]))
                 f.write("linestyle: %s\n" % linestyle[mass])
                 f.write("linewidth: 3\n")
                 f.write("atlas:  Internal\n")
@@ -113,7 +114,7 @@ for channel in channels:
 		f.write("latex:         #sqrt{s} = 13 TeV\n")
 		f.write("latexx:        0.19\n")
 		f.write("latexy:        0.82\n")
-		f.write("sublatex:      Z'_{HVT}#rightarrow %s\n" % (channellabel[channel]))
+                f.write("sublatex:      Z'_{HVT}#rightarrow %s\n" % (channellabel[channel]))
 		f.write("sublatexx:     0.77\n")
 		f.write("sublatexy:     0.82\n")
 		f.write("subsublatex:   %s\n" % limitlabel[limit])
