@@ -199,7 +199,7 @@ int main( int argc, char* argv[] )
             mg->Add(InvertMe(closest[k],true,true),"L");
             mg->Add(InvertMe(closest[k],false,true),"L");
             //if(k==0) closest[k]->Draw("AL");
-            closest[k]->Draw("same");
+            if(k!=0) closest[k]->Draw("same");
         }
 
     }
