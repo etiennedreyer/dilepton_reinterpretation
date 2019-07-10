@@ -130,5 +130,13 @@ for channel in channels:
                     f.write("subsubsubsubsubsublatex:      #color[4]{Z'_{HVT} #rightarrow %s}\n" % (channellabel['ll']))
 		    f.write("subsubsubsubsubsublatexx:     %s\n" % ("0.77" if plane=="gTl_gTq" else "0.6"))
 		    f.write("subsubsubsubsubsublatexy:     %s\n" % ("0.76" if plane=="gTl_gTq" else "0.82"))
+
+                    f.write("tlineminx:    0.198\n")
+                    f.write("tlineminy:    0.21\n")
+                    f.write("tlinemaxx:    0.278\n")
+                    f.write("tlinemaxy:    0.21\n")
+                    f.write("tlinecolor:   4\n")
+                    f.write("tlinestyle:   %s\n" % linestyle[mass])
+                    f.write("tlinewidth:   3\n")
                                        
                 f.close()
