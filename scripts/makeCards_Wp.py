@@ -6,7 +6,7 @@ indir="output/"
 outdir="output/"
 #basename="coupling_enu_converted"
 basename="coupling_enu_converted_doWidthMatching"
-doZpWpOverlay=False
+doZpWpOverlay=True
 planes={"gTl_gPhi","gTl_gTq"}
 masses=["3000","4000","5000"]
 channels=["lnu"]
@@ -106,7 +106,7 @@ for channel in channels:
                 f.write("legendminx:    %s\n" % ("0.18" if plane=="gTl_gTq" else "0.18"))
                 f.write("legendmaxx:    %s\n" % ("0.4" if plane=="gTl_gTq" else "0.9")) 
                 f.write("legendminy:    %s\n" % ("0.17" if plane=="gTl_gTq" else "0.17"))
-                f.write("legendmaxy:    %s\n" % ("0.4" if plane=="gTl_gTq" else "0.27"))
+                f.write("legendmaxy:    %s\n" % ("0.36" if plane=="gTl_gTq" else "0.27"))
                 f.write("legendcolumns: %s\n" % ("1"    if plane=="gTl_gTq" else "3"))
                 f.write("legendmargin:  0.5\n")
 
@@ -131,28 +131,54 @@ for channel in channels:
 		    f.write("subsubsubsubsubsublatexx:     %s\n" % ("0.77" if plane=="gTl_gTq" else "0.6"))
 		    f.write("subsubsubsubsubsublatexy:     %s\n" % ("0.76" if plane=="gTl_gTq" else "0.82"))
 
-                    f.write("tlineminx:    0.198\n")
-                    f.write("tlineminy:    0.21\n")
-                    f.write("tlinemaxx:    0.278\n")
-                    f.write("tlinemaxy:    0.21\n")
-                    f.write("tlinecolor:   4\n")
-                    f.write("tlinestyle:   %s\n" % linestyle["3000"])
-                    f.write("tlinewidth:   3\n")
+                    if(plane=="gTl_gTq"):
+                        f.write("tlineminx:    0.197\n")
+                        f.write("tlineminy:    0.318\n")
+                        f.write("tlinemaxx:    0.275\n")
+                        f.write("tlinemaxy:    0.318\n")
+                        f.write("tlinecolor:   4\n")
+                        f.write("tlinestyle:   %s\n" % linestyle["3000"])
+                        f.write("tlinewidth:   3\n")
 
-                    f.write("subtlineminx:    0.438\n")
-                    f.write("subtlineminy:    0.21\n")
-                    f.write("subtlinemaxx:    0.518\n")
-                    f.write("subtlinemaxy:    0.21\n")
-                    f.write("subtlinecolor:   4\n")
-                    f.write("subtlinestyle:   %s\n" % linestyle["4000"])
-                    f.write("subtlinewidth:   3\n")
+                        f.write("subtlineminx:    0.196\n")
+                        f.write("subtlineminy:    0.256\n")
+                        f.write("subtlinemaxx:    0.276\n")
+                        f.write("subtlinemaxy:    0.256\n")
+                        f.write("subtlinecolor:   4\n")
+                        f.write("subtlinestyle:   %s\n" % linestyle["4000"])
+                        f.write("subtlinewidth:   3\n")
 
-                    f.write("subsubtlineminx:    0.678\n")
-                    f.write("subsubtlineminy:    0.21\n")
-                    f.write("subsubtlinemaxx:    0.762\n")
-                    f.write("subsubtlinemaxy:    0.21\n")
-                    f.write("subsubtlinecolor:   4\n")
-                    f.write("subsubtlinestyle:   %s\n" % linestyle["5000"])
-                    f.write("subsubtlinewidth:   3\n")
+                        f.write("subsubtlineminx:    0.196\n")
+                        f.write("subsubtlineminy:    0.192\n")
+                        f.write("subsubtlinemaxx:    0.276\n")
+                        f.write("subsubtlinemaxy:    0.192\n")
+                        f.write("subsubtlinecolor:   4\n")
+                        f.write("subsubtlinestyle:   %s\n" % linestyle["5000"])
+                        f.write("subsubtlinewidth:   3\n")
+
+                    else:
+                        f.write("tlineminx:    0.198\n")
+                        f.write("tlineminy:    0.21\n")
+                        f.write("tlinemaxx:    0.278\n")
+                        f.write("tlinemaxy:    0.21\n")
+                        f.write("tlinecolor:   4\n")
+                        f.write("tlinestyle:   %s\n" % linestyle["3000"])
+                        f.write("tlinewidth:   3\n")
+
+                        f.write("subtlineminx:    0.438\n")
+                        f.write("subtlineminy:    0.21\n")
+                        f.write("subtlinemaxx:    0.518\n")
+                        f.write("subtlinemaxy:    0.21\n")
+                        f.write("subtlinecolor:   4\n")
+                        f.write("subtlinestyle:   %s\n" % linestyle["4000"])
+                        f.write("subtlinewidth:   3\n")
+
+                        f.write("subsubtlineminx:    0.678\n")
+                        f.write("subsubtlineminy:    0.21\n")
+                        f.write("subsubtlinemaxx:    0.762\n")
+                        f.write("subsubtlinemaxy:    0.21\n")
+                        f.write("subsubtlinecolor:   4\n")
+                        f.write("subsubtlinestyle:   %s\n" % linestyle["5000"])
+                        f.write("subsubtlinewidth:   3\n")
 
                 f.close()
