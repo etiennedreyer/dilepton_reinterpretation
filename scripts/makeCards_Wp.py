@@ -6,7 +6,7 @@ indir="output/"
 outdir="output/"
 #basename="coupling_enu_converted"
 basename="coupling_enu_converted_doWidthMatching"
-doZpWpOverlay=True
+doZpWpOverlay=False
 planes={"gTl_gPhi","gTl_gTq"}
 masses=["3000","4000","5000"]
 channels=["lnu"]
@@ -113,7 +113,8 @@ for channel in channels:
 		f.write("latex:         #sqrt{s} = 13 TeV\n")
 		f.write("latexx:        0.19\n")
 		f.write("latexy:        0.82\n")
-		f.write("sublatex:      #color[8]{W'_{HVT}#rightarrow %s}\n" % (channellabel[channel]))
+                if(doZpWpOverlay): f.write("sublatex:      #color[8]{W'_{HVT}#rightarrow %s}\n" % (channellabel[channel]))
+                else:              f.write("sublatex:      W'_{HVT}#rightarrow %s\n"           % (channellabel[channel]))
 		f.write("sublatexx:     0.77\n")
 		f.write("sublatexy:     0.82\n")
 		f.write("subsublatex:   %s\n" % limitlabel[limit])

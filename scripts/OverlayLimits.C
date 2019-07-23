@@ -124,6 +124,7 @@ for(int t=0; t<frameVar_unique.size(); t+=frameStep)
         }
 
        mg->GetXaxis()->SetMoreLogLabels(true);
+       mg->GetXaxis()->SetNoExponent(true);
        mg->GetXaxis()->SetTitle(xTitle);
        mg->GetXaxis()->SetLimits(xMin,xMax);
        mg->GetYaxis()->SetTitle(yTitle);

@@ -242,9 +242,11 @@ TH2D* DrawTuple(TNtupleD* tuple, TString xVar, TString yVar, TString zVar, doubl
 
     TH2D* hist2 = new TH2D("hist2","hist2",xBins,xMin,xMax,yBins,yMin,yMax);
 
+    TString mediatorLabel = isWp ? "W'" : "Z'";
+
     hist2->GetXaxis()->SetTitle(xVar == "gTl" ? "lepton coupling g_{l}" : xVar == "gTq" ? "quark coupling g_{q}" : xVar == "gPhi" ? "Higgs and vector boson coupling g_{H}" : xVar);
     hist2->GetYaxis()->SetTitle(yVar == "gTq" ? "quark coupling g_{q}"  : is_gf_gPhi_plane ? "Fermion coupling g_{f}" : yVar == "gTl" ? "lepton coupling g_{l}" : yVar);
-    hist2->GetZaxis()->SetTitle(zVar.Contains("n_") ? "#sigma BR [fb]" : zVar.Contains("width") || (zVar.Contains("100")&&zVar.Contains("massMin")&&zVar.Contains("poleMass")) ? "#Gamma/M_{Z'} [%]" : zVar);
+    hist2->GetZaxis()->SetTitle(zVar.Contains("n_") ? "#sigma BR [fb]" : zVar.Contains("width") || (zVar.Contains("100")&&zVar.Contains("massMin")&&zVar.Contains("poleMass")) ? "#Gamma/M_{"+mediatorLabel+"} [%]" : zVar);
 
     hist2->FillN(n,tuple->GetV1(),tuple->GetV2(),tuple->GetV3());
 
