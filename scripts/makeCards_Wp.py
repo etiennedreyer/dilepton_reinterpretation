@@ -122,10 +122,14 @@ for channel in channels:
 		f.write("latex:         #scale[%s]{#sqrt{s} = 13 TeV}\n" % str(1./lamy))
 		f.write("latexx:        0.19\n")
 		f.write("latexy:        %s\n" % str(0.82/lamy))
-                if(doZpWpOverlay): f.write("sublatex:      #scale[%s]{#color[8]{W'_{HVT}#rightarrow %s}}\n" % (str(1./lamy), channellabel[channel]))
-                else:              f.write("sublatex:      W'_{HVT}#rightarrow %s\n"           % (channellabel[channel]))
-		f.write("sublatexx:     0.77\n")
-		f.write("sublatexy:     %s\n" % str(0.82/lamy))
+                if(doZpWpOverlay):
+                    f.write("sublatex:      #scale[%s]{#color[8]{W'_{HVT}#rightarrow %s}}  #scale[%s]{arXiv:1906.05609}\n" % (str(1./lamy), channellabel[channel], str(0.7/lamy)))
+                    f.write("sublatexx:     0.19\n")
+                    f.write("sublatexy:     %s\n" % str(1./lamy))
+                else:
+                    f.write("sublatex:      W'_{HVT}#rightarrow %s\n"           % (channellabel[channel]))
+		    f.write("sublatexx:     0.77\n")
+		    f.write("sublatexy:     %s\n" % str(0.82/lamy))
 		f.write("subsublatex:   #scale[%s]{%s}\n" % (str(1./lamy),limitlabel[limit]))
 		f.write("subsublatexx:  0.77\n")
 		f.write("subsublatexy:  %s\n" % str(0.89/lamy))
@@ -137,14 +141,14 @@ for channel in channels:
                 f.write("subsubsubsubsublatexy:  %s\n" % (str(0.76/lamy)       if plane=="gTl_gTq" else str(0.82/lamy)))
 
                 if(doZpWpOverlay):
-                    f.write("subsubsubsubsubsublatex:      #scale[%s]{#color[4]{Z'_{HVT} #rightarrow %s}}\n" % (str(1./lamy), channellabel['ll']))
-		    f.write("subsubsubsubsubsublatexx:     %s\n" % ("0.77" if plane=="gTl_gTq" else "0.6"))
-		    f.write("subsubsubsubsubsublatexy:     %s\n" % (str(0.76/lamy) if plane=="gTl_gTq" else str(0.82/lamy)))
+                    f.write("subsubsubsubsubsublatex:      #scale[%s]{#color[4]{Z'_{HVT} #rightarrow %s}}  #scale[%s]{PLB 796 (2019) 68}\n" % (str(1./lamy), channellabel['ll'], str(0.7/lamy)))
+		    f.write("subsubsubsubsubsublatexx:     %s\n" % ("0.6" if plane=="gTl_gTq" else "0.6"))
+		    f.write("subsubsubsubsubsublatexy:     %s\n" % (str(1./lamy) if plane=="gTl_gTq" else str(1./lamy)))
 
                     if(plane=="gTl_gTq"):
-                        f.write("tlineminx:    0.197\n")
+                        f.write("tlineminx:    0.1975\n")
                         f.write("tlineminy:    %s\n" % str(0.318/lamy))
-                        f.write("tlinemaxx:    0.275\n")
+                        f.write("tlinemaxx:    0.273\n")
                         f.write("tlinemaxy:    %s\n" % str(0.318/lamy))
                         f.write("tlinecolor:   4\n")
                         f.write("tlinestyle:   %s\n" % linestyle["3000"])
@@ -152,7 +156,7 @@ for channel in channels:
 
                         f.write("subtlineminx:    0.196\n")
                         f.write("subtlineminy:    %s\n" % str(0.256/lamy))
-                        f.write("subtlinemaxx:    0.276\n")
+                        f.write("subtlinemaxx:    0.274\n")
                         f.write("subtlinemaxy:    %s\n" % str(0.256/lamy))
                         f.write("subtlinecolor:   4\n")
                         f.write("subtlinestyle:   %s\n" % linestyle["4000"])
@@ -160,7 +164,7 @@ for channel in channels:
 
                         f.write("subsubtlineminx:    0.196\n")
                         f.write("subsubtlineminy:    %s\n" % str(0.192/lamy))
-                        f.write("subsubtlinemaxx:    0.276\n")
+                        f.write("subsubtlinemaxx:    0.274\n")
                         f.write("subsubtlinemaxy:    %s\n" % str(0.192/lamy))
                         f.write("subsubtlinecolor:   4\n")
                         f.write("subsubtlinestyle:   %s\n" % linestyle["5000"])
