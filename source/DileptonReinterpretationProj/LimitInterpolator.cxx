@@ -65,23 +65,36 @@ void Initialize(TString file)
 {
     TFile* outFile = new TFile(file,"update");
 
-    bool isWp = file.Contains("Wp") || file.Contains("lnu"); //decide whether these are W' or Z' inputs
+    bool isWp   = file.Contains("Wp")   || file.Contains("lnu"); //decide whether these are W' or Z' inputs
+    bool isCL90 = file.Contains("CL90");                         //decide whether these are 90% CL limits (currently only Z')
+
+    if(isWp && isCL90)
+    {
+        cout << "ERROR: Can't do 90\% CL limits for W' yet!";
+        exit(0);
+    }
 
     vector<TString> paths;
     vector<TString> types;
     vector<double> widths; //In percent of the pole mass!
 
-    if(!isWp)
+    if(isWp)
     {
-        paths  = {"data/limitCurves_ee_inclSyst.root","data/limitCurves_mm_inclSyst.root","data/limitCurves_ll_inclSyst.root"};
+        paths  = {"data/limitCurves_lnu_inclSyst.root"};
+        types  = {"observed","expected"};
+        widths = {1,2,5,10,15};
+    }
+    else if(isCL90)
+    {
+        paths  = {"data/limitCurves_ll_CL90_inclSyst.root"};
         types  = {"obs","exp"};
         widths = {0.0001,0.5,1.2,3.0,6.0,10.0};
     }
     else
     {
-        paths  = {"data/limitCurves_lnu_inclSyst.root"};
-        types  = {"observed","expected"};
-        widths = {1,2,5,10,15};
+        paths  = {"data/limitCurves_ee_inclSyst.root","data/limitCurves_mm_inclSyst.root","data/limitCurves_ll_inclSyst.root"};
+        types  = {"obs","exp"};
+        widths = {0.0001,0.5,1.2,3.0,6.0,10.0};
     }
 
     TNtupleD* limitTuple = new TNtupleD("limitTuple","limitTuple","mass:width:limit:channel:type");
@@ -97,7 +110,7 @@ void Initialize(TString file)
         {
             TString pathShort = paths[pathIndex];
             pathShort.ReplaceAll("data/","").ReplaceAll(".root","").ReplaceAll("limitCurves_","limitMap_");
-            TString mpName = !isWp ? pathShort+"_"+types[typeIndex] : types[typeIndex]=="observed" ? "limitMap_lnu_inclSyst_obs" : "limitMap_lnu_inclSyst_exp";
+            TString mpName = (!isWp && !isCL90) ? pathShort+"_"+types[typeIndex] : isCL90 ? (pathShort+"_"+types[typeIndex]).ReplaceAll("_CL90","") : types[typeIndex]=="observed" ? "limitMap_lnu_inclSyst_obs" : "limitMap_lnu_inclSyst_exp";
 
             if(outFile->Get(mpName) && outFile->Get("limitTuple")) return;
 
